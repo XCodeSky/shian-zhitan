@@ -1,0 +1,1042 @@
+{
+  "categories": [
+    "市售样本",
+    "添加剂库",
+    "过敏原库",
+    "模拟批次",
+    "智探架构"
+  ],
+  "columns": [
+    "添加剂库",
+    "过敏原库",
+    "市售样本",
+    "模拟批次",
+    "智探架构"
+  ],
+  "records": [
+    {
+      "id": "X-001",
+      "title": "原味小麦饼干（基础三料教学版）",
+      "en": "PLAIN WHEAT BISCUIT (3-INGREDIENT DEMO)",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V5.2 教学示例（非实物实测）",
+      "lead": "含麸质 / 可能含花生 · 与工作台完整版区分",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "【教学示例·基础三料版】配料表：小麦粉、白砂糖、食用盐。致敏提示：此生产线也加工含花生的食品，可能含有花生。用于演示基础配料排序与两级过敏原（明确含有 / 可能含有）区分；不含乳粉，与工作台「原味小麦饼干（完整营养教学版）」区分。",
+      "findings": [
+        "小麦粉位于首位，触发含麸质谷物明确致敏提示。",
+        "致敏提示中出现“可能含有花生”，系统归类为共用生产线交叉污染风险提示。",
+        "本条为三料基础教学示例，点击进入工作台将原样载入这三项配料，不会悄悄替换为含全脂乳粉的完整版配方。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-002",
+      "title": "零糖气泡饮品",
+      "en": "ZERO-SUGAR SPARKLING DRINK",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V4.3 教学样本",
+      "lead": "赤藓糖醇 / 三氯蔗糖",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "配料表：水、赤藓糖醇、柠檬酸、三氯蔗糖、抗坏血酸、食用香精。每100毫升能量0千焦、钠25毫克、维生素C 7.5毫克（8% NRV）。",
+      "findings": [
+        "采用糖醇（赤藓糖醇）与高倍甜味剂（三氯蔗糖）复配实现零糖口感。",
+        "按整瓶500mL换算，钠摄入量为125mg，仍处于较低水平。",
+        "抗坏血酸同时作为抗氧化剂与维生素C营养强化来源。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-003",
+      "title": "三合一速溶咖啡",
+      "en": "INSTANT COFFEE MIX",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V4.3 教学样本",
+      "lead": "植脂末 / 氢化植物油",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "配料表：植脂末（葡萄糖浆、氢化植物油、酪蛋白酸钠、磷酸氢二钾、碳酸钙、单，双甘油脂肪酸酯）、白砂糖、速溶咖啡、食用盐、食用香精。",
+      "findings": [
+        "复合配料植脂末展开后包含乳源蛋白（酪蛋白酸钠），需注意乳制品致敏提示。",
+        "含氢化植物油与白砂糖，系统在“控糖/控脂”关注点下会给出重点提醒。",
+        "识别出磷酸氢二钾、碳酸钙与单双甘油脂肪酸酯等酸度调节及乳化剂。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-004",
+      "title": "无糖可乐饮料",
+      "en": "ZERO-SUGAR COLA",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V4.3 教学样本",
+      "lead": "5 种国标添加剂复配",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "配料表：水、食品添加剂（二氧化碳、焦糖色、磷酸、苯甲酸钠、阿斯巴甜、安赛蜜、柠檬酸钠、咖啡因、蔗糖素）、食用香精。",
+      "findings": [
+        "集中命中焦糖色、磷酸、苯甲酸钠、阿斯巴甜、安赛蜜等多项 GB 2760-2024 条目。",
+        "阿斯巴甜条目自动附加“苯丙酮尿症患者慎用”特殊标注。",
+        "焦糖色工艺未在标签写明时，系统标注“工艺未标明”并提示核对。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-005",
+      "title": "全麦吐司面包",
+      "en": "WHOLE WHEAT TOAST",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V3 市售实测样本",
+      "lead": "全麦粉占比 / 丙酸钙",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "市售切片全麦面包实测样本，重点核验全麦粉在配料表中的真实排序、复配乳化剂及防霉防腐剂使用情况。",
+      "findings": [
+        "若小麦粉排在全麦粉之前，则全麦并非最主要原料。",
+        "丙酸钙在糕点面包中用于抑制霉菌，属于 GB 2760 允许使用的防腐剂。",
+        "明确触发含麸质谷物、乳制品与蛋类三类常见烘焙致敏原检查。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-006",
+      "title": "风味发酵乳",
+      "en": "FLAVORED FERMENTED MILK",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V3 市售实测样本",
+      "lead": "生牛乳 / 复配增稠剂",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "冷藏酸奶实测样本，用于对比生牛乳与复原乳、添加糖含量以及果胶/羟丙基二淀粉磷酸酯等增稠剂。",
+      "findings": [
+        "排在首位的生牛乳比例决定蛋白质基础水平。",
+        "关注碳水化合物与白砂糖排序，帮助控糖人群识别隐形添加糖。",
+        "明确触发乳及乳制品致敏原提示。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-007",
+      "title": "即食纯燕麦片",
+      "en": "INSTANT OATMEAL",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V3 市售实测样本",
+      "lead": "单一配料 / 膳食纤维",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "单一配料“燕麦”的极简标签样本，用于验证系统在无添加剂、低风险食品上的清晰正向反馈。",
+      "findings": [
+        "配料表仅含燕麦，未检出食品添加剂，系统给出简洁正向结论。",
+        "保留含麸质谷物及产线交叉污染核对提醒。",
+        "适合作为高纤维、低钠主食对比基准样本。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-008",
+      "title": "减盐生抽酱油",
+      "en": "REDUCED-SODIUM SOY SAUCE",
+      "department": "标签解读模块",
+      "category": "市售样本",
+      "date": "V3 市售实测样本",
+      "lead": "高钠换算 / 呈味核苷酸",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "常见调味品实测样本，每15mL含钠量换算为 NRV% 提示，并核对谷氨酸钠、5'-呈味核苷酸二钠等增味剂。",
+      "findings": [
+        "即使标注“减盐”，单次大勺用量仍可能占每日钠参考值的较高比例。",
+        "明确识别大豆与小麦（含麸质谷物）两项核心过敏原。",
+        "帮助区分天然酿造底料与鲜味增强添加剂。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-009",
+      "title": "川香麻辣方便面",
+      "en": "SPICY INSTANT NOODLES / 110G",
+      "department": "市售预包装样本库",
+      "category": "市售样本",
+      "date": "2026-12-06",
+      "lead": "钠 1820 mg/100g (91% NRV) · 6 项国标添加剂",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "典型高钠油炸方便面教学样本（净含量 110 克），集中展示复合增味体系、油脂抗氧化剂及整袋钠摄入换算警示。",
+      "findings": [
+        "配料表前 3 位为小麦粉、精炼棕榈油、醋酸酯淀粉，属典型高能量高脂高钠复合主食。",
+        "规则引擎命中 6 项 GB 2760-2024 条目：谷氨酸钠、5'-呈味核苷酸二钠、黄原胶、特丁基对苯二酚（TBHQ）、焦糖色（普通法）、脱氢乙酸钠。",
+        "营养表每 100 克含钠 1820 毫克（91% NRV），整袋 110 克钠达 2002 毫克，接近每日建议上限。",
+        "明确致敏原：含麸质谷物、大豆及其制品；预防性提示可能含有蛋类、芝麻。"
+      ],
+      "source": "https://www.nhc.gov.cn/sps/c100088/201111/714fdca49f15450580fc03a2ee3163f9/files/1732844863395_24655.pdf"
+    },
+    {
+      "id": "X-010",
+      "title": "卤香即食鸡胸肉",
+      "en": "BRAISED CHICKEN BREAST / 100G",
+      "department": "市售预包装样本库",
+      "category": "市售样本",
+      "date": "2026-12-06",
+      "lead": "蛋白质 24.5 g/100g (41% NRV) · 高蛋白低脂",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "常见健身即食熟肉制品样本（净含量 100 克），用于演示高蛋白营养解读与熟肉制品水分保持/抗氧化添加剂核对。",
+      "findings": [
+        "配料表前 3 位为鸡胸肉、饮用水、酿造酱油（含大豆、小麦），蛋白质占比突出（24.5 克/100 克）。",
+        "命中 GB 2760-2024 熟肉制品高频添加剂：三聚磷酸钠（水分保持剂）、D-异抗坏血酸钠（抗氧化剂、护色剂）、卡拉胶（增稠稳定剂）。",
+        "每 100 克含脂肪仅 2.1 克，但钠达 540 毫克（27% NRV），适合在「关注蛋白质」与「想少盐」视角下对比评估。",
+        "酿造酱油带入明确致敏原：大豆及其制品、含麸质谷物。"
+      ],
+      "source": "https://www.nhc.gov.cn/sps/c100088/201111/714fdca49f15450580fc03a2ee3163f9/files/1732844863395_24655.pdf"
+    },
+    {
+      "id": "X-011",
+      "title": "夹心海苔坚果脆",
+      "en": "SEAWEED NUT CRISP / 60G",
+      "department": "市售预包装样本库",
+      "category": "市售样本",
+      "date": "2026-12-06",
+      "lead": "多类复合致敏原 · 蛋白质 15.8 g/100g",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "坚果与海苔复合零食样本（净含量 60 克），重点演示多类明确致敏原与共线生产预防性提示的三态拆分。",
+      "findings": [
+        "配料表前 3 位为扁桃仁、核桃仁、腰果，油脂与植物蛋白密度较高（脂肪 31.2 克/100 克，蛋白质 15.8 克/100 克）。",
+        "明确含有：坚果及其果仁类制品、大豆及其制品（精炼大豆油保留保守来源提示）。",
+        "可能含有：含麸质谷物、鱼类及其制品（来自共线生产预防性提示，与明确含有严格区分）。",
+        "添加剂命中 β-胡萝卜素（着色剂）与维生素E（抗氧化剂），糖含量 19.5 克/100 克。"
+      ],
+      "source": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a5042cf4e6db6f3d0b5508420c1.shtml"
+    },
+    {
+      "id": "X-012",
+      "title": "风味低温酸奶",
+      "en": "FLAVORED CHILLED YOGURT / 180G",
+      "department": "市售预包装样本库",
+      "category": "市售样本",
+      "date": "2026-12-06",
+      "lead": "冷链乳制品 · 钙 105 mg/100g · 4 项添加剂",
+      "clearance": "PUBLIC ARCHIVE",
+      "abstract": "常见冷链风味发酵乳样本（净含量 180 克），展示发酵乳增稠稳定复配体系与整杯含糖量实时换算。",
+      "findings": [
+        "配料表前 3 位为生牛乳、白砂糖、稀奶油，搭配保加利亚乳杆菌与嗜热链球菌发酵。",
+        "命中 GB 2760-2024 条目：羟丙基二淀粉磷酸酯、果胶、黄原胶（改善酸奶黏度与抗析水）及乳酸链球菌素（防腐剂）。",
+        "每 100 克含糖 9.2 克、钙 105 毫克（13% NRV）；整杯 180 克实际摄入糖约 16.6 克。",
+        "明确致敏原：乳及乳制品；流通环节须全程 2℃–6℃ 冷链控温。"
+      ],
+      "source": "https://sjy.scjgj.taizhou.gov.cn/cms_files/filemanager/750019032/attach/202411/831fac4102564e688c18033012111e87.pdf?fileName=GB2760-2024.pdf"
+    },
+    {
+      "id": "X-013",
+      "title": "苯甲酸钠",
+      "en": "SODIUM BENZOATE",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "防腐剂 · 表A.1",
+      "clearance": "STANDARD REF",
+      "abstract": "常见食品防腐剂，在酸性环境下抑菌效果显著，广泛用于碳酸饮料、酱油及果蔬汁类饮品。",
+      "findings": [
+        "依据 GB 2760-2024 表A.1 规定了各食品分类下的最大使用量（以苯甲酸计）。",
+        "碳酸饮料中最大使用量通常有明确上限，不得超范围用于新鲜肉类等食品。",
+        "系统自动关联别名与国标公开标准文本位置。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-014",
+      "title": "阿斯巴甜",
+      "en": "ASPARTAME",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "甜味剂 · 含苯丙氨酸提示",
+      "clearance": "STANDARD REF",
+      "abstract": "高倍甜味剂，甜度约为蔗糖的200倍，常用于无糖饮料、口香糖及低热量食品。",
+      "findings": [
+        "GB 2760-2024 明确要求添加阿斯巴甜的食品需标明“阿斯巴甜（含苯丙氨酸）”。",
+        "苯丙酮尿症（PKU）患者应严格避免摄入含阿斯巴甜的食品。",
+        "高温长时间加热易分解失甜，通常用于冷饮或烘焙后段。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-015",
+      "title": "安赛蜜",
+      "en": "ACESULFAME POTASSIUM",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "甜味剂 · 乙酰磺胺酸钾",
+      "clearance": "STANDARD REF",
+      "abstract": "又名乙酰磺胺酸钾，热稳定性好，常与阿斯巴甜或三氯蔗糖复配以改善后味。",
+      "findings": [
+        "复配使用多种甜味剂时，需满足 GB 2760 规定的比例之和不超过 1 的原则。",
+        "不参与人体能量代谢，几乎不提供热量。",
+        "系统同步识别“安赛蜜”与“乙酰磺胺酸钾”两种写法。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-016",
+      "title": "三氯蔗糖",
+      "en": "SUCRALOSE",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "甜味剂 · 蔗糖素",
+      "clearance": "STANDARD REF",
+      "abstract": "又名蔗糖素，以蔗糖为原料经氯化制得，甜度约为蔗糖的600倍，口感接近白砂糖。",
+      "findings": [
+        "在较宽的 pH 与温度范围内保持稳定，常用于无糖茶饮与气泡水。",
+        "按 GB 2760-2024 表A.1 控制各类食品最大使用量。",
+        "系统自动将标签中的“蔗糖素”归一化关联至三氯蔗糖条目。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-017",
+      "title": "焦糖色",
+      "en": "CARAMEL COLOUR",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "着色剂 · 区分生产工艺",
+      "clearance": "STANDARD REF",
+      "abstract": "用于赋予可乐、酱油、烘焙食品琥珀至深棕色的常见着色剂，国标按工艺分为普通法、苛性亚硫酸盐法、氨法与亚硫酸铵法。",
+      "findings": [
+        "不同工艺对应不同使用范围与限量规定。",
+        "当包装仅笼统写“焦糖色”而未标明工艺时，食安智探会提示“工艺未标明”。",
+        "有助于学生与消费者理解国标细目核对的重要性。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-018",
+      "title": "磷酸",
+      "en": "PHOSPHORIC ACID",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "酸度调节剂 · 表A.1",
+      "clearance": "STANDARD REF",
+      "abstract": "无色透明无机酸，用于调节可乐类碳酸饮料的爽口酸度并辅助抑制微生物生长。",
+      "findings": [
+        "依据 GB 2760-2024 以磷酸根计控制最大使用量。",
+        "与多种磷酸盐共同使用时需注意总磷酸盐限量。",
+        "系统在饮品解读中清晰标注其酸度调节功能。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-019",
+      "title": "赤藓糖醇",
+      "en": "ERYTHRITOL",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "甜味剂 · 稳定剂",
+      "clearance": "STANDARD REF",
+      "abstract": "四碳多元糖醇，热量极低且甜味清爽带轻微清凉感，广泛用于代糖饮品与低糖零食。",
+      "findings": [
+        "在 GB 2760-2024 中列入表A.2，可在各类食品中按生产需要适量使用（例外食品除外）。",
+        "相比部分其他糖醇，胃肠道耐受性相对较高，但仍不宜过量一次摄入。",
+        "与高倍甜味剂复配可弥补口感单薄问题。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-020",
+      "title": "柠檬酸钠",
+      "en": "SODIUM CITRATE",
+      "department": "GB 2760 核对库",
+      "category": "添加剂库",
+      "date": "GB 2760-2024",
+      "lead": "酸度调节剂 · 稳定剂",
+      "clearance": "STANDARD REF",
+      "abstract": "常与柠檬酸配合构成缓冲体系，使饮料酸味更柔和顺滑，也可作为乳制品稳定剂。",
+      "findings": [
+        "列入 GB 2760-2024 表A.2，按生产需要适量使用。",
+        "会贡献一定量的钠元素，但通常在总钠占比中较小。",
+        "系统清晰区分柠檬酸与柠檬酸钠的功能说明。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-021",
+      "title": "脱氢乙酸钠",
+      "en": "SODIUM DEHYDROACETATE",
+      "department": "GB 2760-2024 核对库",
+      "category": "添加剂库",
+      "date": "2026-12-06",
+      "lead": "防腐剂 · GB 2760-2024 重点修订条目",
+      "clearance": "STANDARD LEDGER",
+      "abstract": "GB 2760-2024 表 A.1 防腐剂条目，新版标准显著收窄其使用范围，取消黄油、面包、糕点、焙烤食品馅料等类别的使用规定。",
+      "findings": [
+        "检索名称：脱氢乙酸及其钠盐；功能类别：防腐剂。",
+        "GB 2760-2024 保留腌渍的蔬菜（04.02.02.03）等限定食品分类，并下调部分类别最大使用量。",
+        "实测核验时须结合具体食品分类编号与实际用量/残留量判断，仅凭配料名称不直接判定合规与否。"
+      ],
+      "source": "https://sjy.scjgj.taizhou.gov.cn/cms_files/filemanager/750019032/attach/202411/831fac4102564e688c18033012111e87.pdf?fileName=GB2760-2024.pdf"
+    },
+    {
+      "id": "X-022",
+      "title": "特丁基对苯二酚（TBHQ）",
+      "en": "TERT-BUTYLHYDROQUINONE",
+      "department": "GB 2760-2024 核对库",
+      "category": "添加剂库",
+      "date": "2026-12-06",
+      "lead": "抗氧化剂 · 油脂/方便面高频成分",
+      "clearance": "STANDARD LEDGER",
+      "abstract": "广泛用于植物油脂、油炸方便面及饼干的酚类抗氧化剂，用于延缓油脂氧化酸败，在 GB 2760-2024 中按油脂含量严格限量。",
+      "findings": [
+        "标准名称：特丁基对苯二酚（常见英文缩写 TBHQ）；功能类别：抗氧化剂。",
+        "适用食品分类举例：02.01 植物油脂、06.07 方便米面制品、07.03 饼干（以油脂中的含量计，最大使用量 0.2 g/kg）。",
+        "规则引擎同时支持中文全称与英文缩写 TBHQ 别名检索。"
+      ],
+      "source": "https://sjy.scjgj.taizhou.gov.cn/cms_files/filemanager/750019032/attach/202411/831fac4102564e688c18033012111e87.pdf?fileName=GB2760-2024.pdf"
+    },
+    {
+      "id": "X-023",
+      "title": "亚硝酸钠",
+      "en": "SODIUM NITRITE",
+      "department": "GB 2760-2024 核对库",
+      "category": "添加剂库",
+      "date": "2026-12-06",
+      "lead": "护色剂 / 防腐剂 · 熟肉制品严格限量",
+      "clearance": "STANDARD LEDGER",
+      "abstract": "腌腊肉、熏烧烤肉及西式火腿中用于发色与抑制肉毒梭菌生长的关键添加剂，对最大使用量与最终残留量实施双控。",
+      "findings": [
+        "标准检索项：亚硝酸钠、亚硝酸钾；功能类别：护色剂、防腐剂。",
+        "适用食品分类举例（GB 2760-2024）：08.02.02 腌腊肉制品类、08.03.01 酱卤肉制品类、08.03.02 熏、烧、烤肉类、08.03.03 油炸肉类，严禁超范围用于一般非肉类食品。",
+        "教学演示中重点强调「最大使用量」与「以亚硝酸钠计残留量」的双重国标约束。"
+      ],
+      "source": "https://sjy.scjgj.taizhou.gov.cn/cms_files/filemanager/750019032/attach/202411/831fac4102564e688c18033012111e87.pdf?fileName=GB2760-2024.pdf"
+    },
+    {
+      "id": "X-024",
+      "title": "5'-呈味核苷酸二钠",
+      "en": "DISODIUM 5'-RIBONUCLEOTIDE (I+G)",
+      "department": "GB 2760-2024 核对库",
+      "category": "添加剂库",
+      "date": "2026-12-06",
+      "lead": "增味剂 · 与谷氨酸钠协同增鲜",
+      "clearance": "STANDARD LEDGER",
+      "abstract": "俗称 I+G，常与谷氨酸钠（味精）复配使用于酱油、鸡精及方便面调料包中，通过鲜味协同效应显著放大鲜感。",
+      "findings": [
+        "别名：呈味核苷酸二钠、I+G；功能类别：增味剂。",
+        "GB 2760-2024 表 A.1/A.2 规定：各类食品中按生产需要适量使用，表 A.2 例外类别除外。",
+        "在低盐复合调味料设计中常用于在不额外增加氯化钠的前提下提升风味饱满度。"
+      ],
+      "source": "https://sjy.scjgj.taizhou.gov.cn/cms_files/filemanager/750019032/attach/202411/831fac4102564e688c18033012111e87.pdf?fileName=GB2760-2024.pdf"
+    },
+    {
+      "id": "X-025",
+      "title": "含麸质谷物",
+      "en": "GLUTEN-CONTAINING CEREALS",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "小麦 / 大麦 / 黑麦 / 燕麦",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "含麸质谷物及其制品（如小麦粉、麦芽提取物、酱油中的小麦成分）是最常见的食物致敏来源之一。",
+      "findings": [
+        "系统自动扫描配料表中的小麦、面粉、全麦、麦芽等关键词。",
+        "明确出现在配料表归为“明确含有”，产线提示归为“可能含有”。",
+        "同时提醒乳糜泻及麸质不耐受人群重点核对。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-026",
+      "title": "花生及其制品",
+      "en": "PEANUTS & PRODUCTS",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "花生 / 花生油 / 花生酱",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "花生过敏反应起效快、潜在风险高，常见于饼干、糖果、坚果混合装及共享产线烘焙食品。",
+      "findings": [
+        "严格区分“配料含花生”与“本生产线可能含有花生”。",
+        "结果页将明确含有与可能含有分层标色展示。",
+        "对未提及的致敏原明确说明“不能据此判断绝对不含”。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-027",
+      "title": "乳及乳制品",
+      "en": "MILK & DAIRY",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "生牛乳 / 乳粉 / 酪蛋白酸钠",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "除常见的牛奶、奶粉、奶油外，复合配料中的乳清蛋白、酪蛋白酸钠同样属于乳源致敏成分。",
+      "findings": [
+        "食安智探支持穿透识别植脂末括号内的酪蛋白酸钠。",
+        "帮助乳蛋白过敏者发现隐蔽乳源成分。",
+        "同时区分乳蛋白过敏与乳糖不耐受的阅读重点。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-028",
+      "title": "大豆及其制品",
+      "en": "SOYBEANS & PRODUCTS",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "大豆 / 豆粕 / 大豆磷脂",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "广泛存在于酱油、植物蛋白饮料、素肉及巧克力/烘焙食品常用的大豆磷脂乳化剂中。",
+      "findings": [
+        "自动识别大豆、黄豆、豆粉及大豆磷脂等常见写法。",
+        "在复合调味品与零食标签中命中率极高。",
+        "辅助大豆过敏人群快速筛查隐性配料。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-029",
+      "title": "蛋类及其制品",
+      "en": "EGGS & EGG PRODUCTS",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "鸡蛋 / 蛋黄粉 / 蛋清蛋白",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "常见于蛋糕、蛋卷、沙拉酱、蛋黄派及部分意面与冰淇淋配方。",
+      "findings": [
+        "覆盖鲜蛋、全蛋液、蛋黄粉、蛋白粉等工业加工名称。",
+        "在儿童零食快速筛查场景下尤为实用。",
+        "结合配料表与致敏提示双重校验减少漏报。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-030",
+      "title": "坚果及其果仁",
+      "en": "TREE NUTS",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "核桃 / 扁桃仁 / 腰果 / 榛子",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "包括核桃、扁桃仁（巴旦木）、腰果、开心果、夏威夷果等树生坚果及其碎粒、酱料。",
+      "findings": [
+        "识别常见坚果及其口语/商业别名（如巴旦木对应扁桃仁）。",
+        "常见于谷物麦片、巧克力与烘焙夹心食品。",
+        "提示核对同一产线坚果交叉接触说明。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-031",
+      "title": "甲壳纲类动物",
+      "en": "CRUSTACEANS",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "虾 / 蟹 / 龙虾提取物",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "包括虾、蟹、螯虾等甲壳类及其浓缩粉、海鲜调味料，常见于膨化食品与方便面调料包。",
+      "findings": [
+        "穿透识别调味包中的虾粉、蟹肉风味提取物。",
+        "降低海鲜过敏者在非明显海鲜零食中的误食风险。",
+        "保持保守合规提示口径，不替代医疗诊断。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-032",
+      "title": "鱼类及其制品",
+      "en": "FISH & FISH PRODUCTS",
+      "department": "过敏原识别引擎",
+      "category": "过敏原库",
+      "date": "GB 7718 致敏物质",
+      "lead": "鱼肉 / 鱼露 / 鱼明胶",
+      "clearance": "ALLERGEN RULE",
+      "abstract": "除直接鱼肉制品外，鱼露、鲣鱼提取物及部分鱼源明胶也属于鱼类致敏原关注范围。",
+      "findings": [
+        "覆盖常见海味调味料与日式/复合酱汁配料。",
+        "清晰列出命中的原始标签词段便于人工复核。",
+        "配合拍照识图实现商超货架现场快速排查。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-033",
+      "title": "隐性乳源：酪蛋白酸钠",
+      "en": "HIDDEN DAIRY: SODIUM CASEINATE",
+      "department": "致敏物质识别模块",
+      "category": "过敏原库",
+      "date": "2026-12-06",
+      "lead": "卫健委复函依据 · 植脂末高频漏检项",
+      "clearance": "ALLERGEN SPEC",
+      "abstract": "常见于三合一咖啡植脂末、奶茶粉与烘焙制品中的乳源蛋白成分，因名称不含「奶/乳」字极易被普通消费者与大模型漏判。",
+      "findings": [
+        "原国家卫生计生委办公厅复函明确：酪蛋白酸钠属于乳蛋白来源，应按乳及乳制品致敏原管理。",
+        "12-01 V3.1 实测中大模型在同一版本对雀巢咖啡出现识别波动，V4.0+ 改为确定性词表强制命中并附复函说明。",
+        "在「查过敏原」视角下，命中酪蛋白酸钠会自动置顶标红提示乳蛋白过敏风险。"
+      ],
+      "source": "https://www.cfe-samr.org.cn/zcfg/bjsp_134/qt_bjsp/202208/t20220802_4430.html"
+    },
+    {
+      "id": "X-034",
+      "title": "GB 7718-2025 致敏新规",
+      "en": "GB 7718-2025 ALLERGEN MANDATE",
+      "department": "致敏物质识别模块",
+      "category": "过敏原库",
+      "date": "2026-12-06",
+      "lead": "2027-03-16 实施 · 强制标示升级",
+      "clearance": "ALLERGEN SPEC",
+      "abstract": "新版《食品安全国家标准 预包装食品标签通则》将八类致敏物质直接作为配料使用时的提示从推荐性升级为强制性标示。",
+      "findings": [
+        "对比 GB 7718-2011（推荐性标示），GB 7718-2025（2027-03-16 起实施）要求直接作为配料时须在配料表中醒目标示或邻近位置提示。",
+        "生产加工过程中可能带入的致敏物质仍以「可能含有」等预防性方式自愿标示，两者不可混为一谈。",
+        "食安智探系统全面按「明确含有 / 可能含有 / 未识别到」三态输出，提前适配新国标口径。"
+      ],
+      "source": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a5042cf4e6db6f3d0b5508420c1.shtml"
+    },
+    {
+      "id": "X-035",
+      "title": "精炼油脂与深度加工豁免",
+      "en": "REFINED OIL EXEMPTION RULES",
+      "department": "致敏物质识别模块",
+      "category": "过敏原库",
+      "date": "2026-12-06",
+      "lead": "GB 7718-2025 附录 D.4 · 保守提示策略",
+      "clearance": "ALLERGEN SPEC",
+      "abstract": "针对精炼大豆油、葡萄糖浆等经深度加工已基本去除致敏蛋白的配料，梳理新国标豁免边界与系统保守核验策略。",
+      "findings": [
+        "GB 7718-2025 附录 D.4 列明精炼大豆油等深度加工配料可豁免致敏物质强制标示。",
+        "为防止重度过敏人群遗漏核查，食安智探在识别到「精炼大豆油」时仍保留大豆来源提示并附上附录 D.4 说明。",
+        "同时通过正则排除近形误报（如麦芽糊精、蛋黄果、杏仁豆腐/魔芋豆腐等非对应致敏原）。"
+      ],
+      "source": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a5042cf4e6db6f3d0b5508420c1.shtml"
+    },
+    {
+      "id": "X-036",
+      "title": "交叉污染「可能含有」辨析",
+      "en": "PRECAUTIONARY LABELING ANALYSIS",
+      "department": "致敏物质识别模块",
+      "category": "过敏原库",
+      "date": "2026-12-06",
+      "lead": "三态边界防降级 · 否定句防误报",
+      "clearance": "ALLERGEN SPEC",
+      "abstract": "系统解析包装上「此生产线也加工…」「可能含有…」与「不含花生」等否定陈述，防止致敏状态误降级或误报。",
+      "findings": [
+        "明确含有与标签「含有」声明证据合并判定，严禁因同段出现「可能含有」而将明确含有降级。",
+        "对「不含花生」「无麸质」等否定表达执行前缀约束校验，避免把安全声明误报为致敏告警。",
+        "未识别到的类别固定附注「不能据此判断不含」，提醒消费者以实物包装最终标签为准。"
+      ],
+      "source": "https://www.nhc.gov.cn/sps/c100087/202509/bc824a5042cf4e6db6f3d0b5508420c1.shtml"
+    },
+    {
+      "id": "X-037",
+      "title": "批次 SP-20261101-01",
+      "en": "BATCH SP-20261101-01",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "2026-11-01",
+      "lead": "检验合格 · 温控正常",
+      "clearance": "DEMO LEDGER",
+      "abstract": "课程演示虚构批次记录：原味纯牛奶（250mL×12），出厂微生物与理化指标检验合格，全程 2–6℃ 冷链温控正常。",
+      "findings": [
+        "出厂检验状态：合格（菌落总数与蛋白质指标均符合企业内控）。",
+        "流通温控状态：全程无超温告警。",
+        "本记录为教学模拟数据，仅用于演示批次号核查流程。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-038",
+      "title": "批次 SP-20261102-02",
+      "en": "BATCH SP-20261102-02",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "2026-11-02",
+      "lead": "检验合格 · 常温达标",
+      "clearance": "DEMO LEDGER",
+      "abstract": "课程演示虚构批次记录：全麦苏打饼干（400g），水分活度、过氧化值与包装气密性抽检合格。",
+      "findings": [
+        "出厂检验状态：合格，无异物与标签印刷错漏。",
+        "流通温控状态：常温干燥仓储存与运输达标。",
+        "支持通过模拟批次模块按编号精确检索。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-039",
+      "title": "批次 SP-20261103-03",
+      "en": "BATCH SP-20261103-03",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "2026-11-03",
+      "lead": "检验合格 · 冷链正常",
+      "clearance": "DEMO LEDGER",
+      "abstract": "课程演示虚构批次记录：低温风味发酵乳（180g），乳酸菌活菌数复核达标，冷链交接记录完整。",
+      "findings": [
+        "出厂检验状态：合格，活菌数符合标签标称要求。",
+        "流通温控状态：运输车厢温度维持 3.5℃–5.2℃。",
+        "展示正常放行批次的标准信息回显样式。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-040",
+      "title": "批次 SP-20261104-04",
+      "en": "BATCH SP-20261104-04",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "2026-11-04",
+      "lead": "待复检 · 温控预警",
+      "clearance": "ALERT DEMO",
+      "abstract": "课程演示虚构预警批次：冷藏鲜榨橙汁（300mL），中转冷链记录出现短时温度波动，状态标记为“待复检”。",
+      "findings": [
+        "系统自动以警示样式高亮“待复检”与温控异常记录。",
+        "演示供应链异常批次的快速定位与风险阻断流程。",
+        "明确附带教学模拟声明，避免与真实商品混淆。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-041",
+      "title": "批次 SP-20261105-05",
+      "en": "BATCH SP-20261105-05",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "2026-11-05",
+      "lead": "检验合格 · 常温达标",
+      "clearance": "DEMO LEDGER",
+      "abstract": "课程演示虚构批次记录：零糖青柠气泡水（500mL），碳酸化度、甜味剂配比与瓶盖扭矩检测合格。",
+      "findings": [
+        "出厂检验状态：合格，标签与营养成分表核对一致。",
+        "流通温控状态：避光常温配送无异常。",
+        "与“市售样本”中的零糖饮品形成端到端演示闭环。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-042",
+      "title": "批次模糊纠错机制",
+      "en": "BATCH FUZZY SUGGESTION",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "V4.3 交互设计",
+      "lead": "拼写容错与一键改查",
+      "clearance": "SYSTEM SPEC",
+      "abstract": "当用户输入不存在或输错一位的批次号（如 SP-20261199-99）时，系统给出清晰未命中说明及最接近批次的一键改查按钮。",
+      "findings": [
+        "杜绝“查无此号”后的死胡同体验。",
+        "严格区分“未收录”与“检验不合格”，防止误导判断。",
+        "所有模拟台账均在本地内存即时检索，离线可用。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-043",
+      "title": "出厂检验字段规范",
+      "en": "FACTORY QC SCHEMA",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "数据模型规范",
+      "lead": "批次号 / 生产日期 / 状态",
+      "clearance": "SYSTEM SPEC",
+      "abstract": "统一规范批次号编码规则（SP-YYYYMMDD-NN）、食品名称、生产日期、出厂检验状态与流通温控状态五项核心字段。",
+      "findings": [
+        "便于与课程提交材料中的《模拟食品批次台账.xlsx》一一对应。",
+        "清晰标注虚构演示属性，确保学术与答辩严谨性。",
+        "可扩展对接真实企业 ERP 或溯源 API。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-044",
+      "title": "冷链温控预警规则",
+      "en": "COLD-CHAIN ALERT RULES",
+      "department": "模拟批次台账",
+      "category": "模拟批次",
+      "date": "风控演示规则",
+      "lead": "阈值判定 / 分级提示",
+      "clearance": "SYSTEM SPEC",
+      "abstract": "针对低温乳制品、短保果汁等冷链敏感食品，定义温度越限与待复检联动预警规则。",
+      "findings": [
+        "一旦触发温控波动，批次结果卡片自动切换预警视觉态。",
+        "帮助理解 AI + 物联网在食品流通环节的协同价值。",
+        "在无网络环境下同样可完整演示预警流转。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-045",
+      "title": "批次 SP-20261106-06",
+      "en": "BATCH SP-20261106-06 / SPARKLING",
+      "department": "模拟批次溯源台账",
+      "category": "模拟批次",
+      "date": "2026-11-06",
+      "lead": "模拟零糖青柠气泡水 · 模拟检验合格",
+      "clearance": "DEMO LEDGER",
+      "abstract": "课程演示用虚构批次记录，模拟无糖气泡饮料的出厂检验放行与常温避光运输状态核查。",
+      "findings": [
+        "批次号：SP-20261106-06；食品名称：模拟零糖青柠气泡水；生产日期：2026-11-06。",
+        "模拟出厂检验状态：模拟检验合格；流通温控状态：常温避光运输正常（14℃–23℃）。",
+        "【模拟数据声明】仅用于教学演示与系统等值查询测试，不代表任何真实商品溯源结果。"
+      ],
+      "source": "https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/"
+    },
+    {
+      "id": "X-046",
+      "title": "批次 SP-20261107-07",
+      "en": "BATCH SP-20261107-07 / CHICKEN",
+      "department": "模拟批次溯源台账",
+      "category": "模拟批次",
+      "date": "2026-11-07",
+      "lead": "模拟卤香即食鸡胸肉 · 冷链 0℃–4℃ 合格",
+      "clearance": "DEMO LEDGER",
+      "abstract": "课程演示用虚构批次记录，模拟低温即食熟肉制品的全程 0℃–4℃ 恒温冷链流通状态。",
+      "findings": [
+        "批次号：SP-20261107-07；食品名称：模拟卤香即食鸡胸肉；生产日期：2026-11-07。",
+        "模拟出厂检验状态：模拟检验合格；流通温控状态：冷链恒温运输正常（0℃–4℃）。",
+        "可在顶栏「模拟批次」弹窗一键点击该批次号验证实时等值匹配结果。"
+      ],
+      "source": "https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/"
+    },
+    {
+      "id": "X-047",
+      "title": "批次 SP-20261109-09",
+      "en": "BATCH SP-20261109-09 / COLD-CHAIN ALERT",
+      "department": "模拟批次溯源台账",
+      "category": "模拟批次",
+      "date": "2026-11-09",
+      "lead": "模拟速冻鲜肉玉米水饺 · 冷链预警待复检",
+      "clearance": "DEMO ALERT",
+      "abstract": "新增速冻冷链回温预警教学演示批次，模拟 -18℃ 冷链中转短时回温至 -8℃ 触发待复检状态。",
+      "findings": [
+        "批次号：SP-20261109-09；食品名称：模拟速冻鲜肉玉米水饺；生产日期：2026-11-09。",
+        "模拟出厂检验状态：模拟待复检（模拟演示用）；流通温控状态：冷链中转短时回温（曾达 -8℃，低于 -18℃ 要求，模拟预警）。",
+        "与 SP-20261104-04 共同构成低温冷藏与深冻两类冷链异常预警演示样本。"
+      ],
+      "source": "https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/"
+    },
+    {
+      "id": "X-048",
+      "title": "批次 SP-20261110-10",
+      "en": "BATCH SP-20261110-10 / NOODLES",
+      "department": "模拟批次溯源台账",
+      "category": "模拟批次",
+      "date": "2026-11-10",
+      "lead": "模拟川香麻辣方便面 · 常温防潮合格",
+      "clearance": "DEMO LEDGER",
+      "abstract": "课程演示用虚构批次记录，与「川香麻辣方便面」快捷教学样本配套，演示常温防潮仓储物流状态。",
+      "findings": [
+        "批次号：SP-20261110-10；食品名称：模拟川香麻辣方便面；生产日期：2026-11-10。",
+        "模拟出厂检验状态：模拟检验合格；流通温控状态：常温防潮运输正常（16℃–24℃）。",
+        "台账已扩充至 12 条模拟批次，覆盖常温、冷藏、深冻三类流通场景。"
+      ],
+      "source": "https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/"
+    },
+    {
+      "id": "X-049",
+      "title": "PP-OCRv6 本地识图",
+      "en": "PP-OCRV6 LOCAL OCR",
+      "department": "核心技术架构",
+      "category": "智探架构",
+      "date": "V4.3 最新版",
+      "lead": "ONNX WebAssembly · 不上传照片",
+      "clearance": "ARCHITECTURE",
+      "abstract": "内置轻量级 PP-OCRv6 Small ONNX 模型与 WebAssembly 推理管线，拍照与文字识别完全在用户设备浏览器内完成。",
+      "findings": [
+        "保护用户隐私：包装照片无需上传云端服务器。",
+        "首次加载缓存模型后，断网或弱网环境仍可稳定识图。",
+        "支持手动框选配料表局部区域，提高复杂包装识别准确率。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-050",
+      "title": "配料表结构化解析",
+      "en": "INGREDIENT PARSER",
+      "department": "核心技术架构",
+      "category": "智探架构",
+      "date": "V1–V4.3 迭代",
+      "lead": "括号展开 / 顺序权重",
+      "clearance": "ARCHITECTURE",
+      "abstract": "将 OCR 或粘贴得到的非结构化中文标签文本，自动切分为配料序列表、致敏提示段与营养成分表三部分。",
+      "findings": [
+        "支持展开“植脂末（…）”“食品添加剂（…）”等嵌套复合配料。",
+        "高亮前三位主要原料并辅助识别常见糖源与油脂来源。",
+        "在 Web Worker 后台线程执行解析，避免阻塞主界面动画。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-051",
+      "title": "GB 2760 条款核对引擎",
+      "en": "GB 2760 LEDGER ENGINE",
+      "department": "核心技术架构",
+      "category": "智探架构",
+      "date": "2024 新国标",
+      "lead": "12 条人工核对标准条目",
+      "clearance": "ARCHITECTURE",
+      "abstract": "基于人工核对的 GB 2760-2024 食品添加剂使用标准台账，将标签文本中的添加剂名称及别名精确映射到功能与条款位置。",
+      "findings": [
+        "核对库外未收录添加剂单独列出，并明确提示“未收录不代表有问题”。",
+        "每条命中结果均附标准号、条款位置与公开标准 PDF 参考链接。",
+        "避免大模型自由发挥造成的国标条文“幻觉”。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-052",
+      "title": "NRV% 份量换算模型",
+      "en": "PORTION & NRV CALCULATOR",
+      "department": "核心技术架构",
+      "category": "智探架构",
+      "date": "V4.3 结果页升级",
+      "lead": "100g/mL → 实际食用量",
+      "clearance": "ARCHITECTURE",
+      "abstract": "将包装背面抽象的“每100g/100mL”营养表，一键换算为实际吃/喝的一瓶、一袋或自定义克数下的真实摄入量。",
+      "findings": [
+        "支持按“综合 / 控糖 / 控钠 / 健身高蛋白”等关注点动态重排结论。",
+        "自动读取净含量并生成快捷份量预设按钮。",
+        "直观展示能量、糖、钠占每日参考值（NRV%）比例。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-053",
+      "title": "V3 15款市售实测台账",
+      "en": "V3 FIELD BENCHMARK",
+      "department": "实测与验收",
+      "category": "智探架构",
+      "date": "2026-12 实测",
+      "lead": "15 款市售包装 + 边界测试",
+      "clearance": "BENCHMARK",
+      "abstract": "在《食安智探-V3实测记录.xlsx》中覆盖饼干、饮料、乳品、咖啡、调味品等15款真实市售样本及反光/模糊边界场景。",
+      "findings": [
+        "逐项验证过敏原召回率、添加剂映射准确度与 OCR 容错表现。",
+        "留存完整包装原图与预览截屏作为课程答辩核验证据。",
+        "驱动了 V4.3 本地 PP-OCRv6 与结果页 5 项核心体验升级。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-054",
+      "title": "离线 PWA 隐私架构",
+      "en": "OFFLINE PWA ARCHITECTURE",
+      "department": "部署与运维",
+      "category": "智探架构",
+      "date": "构建 72f05c71",
+      "lead": "Service Worker · 零后端",
+      "clearance": "ARCHITECTURE",
+      "abstract": "纯静态 HTML/CSS/ES Modules 架构，配合 Service Worker 离线预缓存，支持桌面双击本地启动与 Caddy/Cloudflare 静态托管。",
+      "findings": [
+        "不依赖后端数据库与 API Key，零服务器计算成本。",
+        "支持子路径独立部署（如 /shian/），缓存作用域互不干扰。",
+        "手机端可“添加到主屏幕”获得类原生应用体验。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-055",
+      "title": "扣子原型与网页版协同",
+      "en": "COZE & WEB DUAL-TRACK",
+      "department": "课程交付体系",
+      "category": "智探架构",
+      "date": "双轨演示方案",
+      "lead": "扣子私有预览 + 公开网页版",
+      "clearance": "DELIVERY",
+      "abstract": "课程主原型基于扣子（Coze）搭建对话式智能体，同时配套免登录公开网页版与离线本地兜底包，确保答辩现场零翻车。",
+      "findings": [
+        "公开网页版无需登录即可扫码或点击体验。",
+        "本地兜底包支持 macOS / Windows / Linux 一键启动。",
+        "配齐 60 秒离线演示备份视频与 7 页答辩 PPT。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-056",
+      "title": "食安智探使用指南",
+      "en": "OPERATOR QUICK GUIDE",
+      "department": "课程交付体系",
+      "category": "智探架构",
+      "date": "V4.3 操作规范",
+      "lead": "拍照 → 核对 → 解读 → 导出",
+      "clearance": "GUIDE",
+      "abstract": "四步完成食品标签核验：1）拍照或粘贴配料表；2）核对 OCR 识别出的数字与单位；3）查看过敏原、国标添加剂与份量换算；4）导出文字报告或分享链接。",
+      "findings": [
+        "支持键盘快捷键（←/→ 切列、↑/↓ 选档、Enter 读取、/ 检索、Esc 返回）。",
+        "支持导出 UTF-8 纯文本档案用于学习记录或对比。",
+        "所有结论仅供食品安全科普参考，不替代专业检验与医疗建议。"
+      ],
+      "source": "https://shian-zhitan-web.pages.dev/"
+    },
+    {
+      "id": "X-057",
+      "title": "36 种 GB 2760 扩展核对库",
+      "en": "EXPANDED 36-ADDITIVE LEDGER",
+      "department": "食安智探系统架构",
+      "category": "智探架构",
+      "date": "2026-12-06",
+      "lead": "36 种添加剂 · 10 类功能筛选 · 12 模拟批次",
+      "clearance": "ARCHITECTURE",
+      "abstract": "在课程原 12 条人工核对库基础上扩充至 36 条高频真实 GB 2760-2024 条目，并配套功能分类芯片筛选与适用食品举例展示。",
+      "findings": [
+        "覆盖防腐、甜味、抗氧化/护色、酸度调节、膨松、增稠稳定、乳化保水、增味、抗结、着色、充气 10 大功能类别。",
+        "核对库弹窗支持关键词全文检索与功能分类标签联动筛选，实时显示命中条数。",
+        "同步扩充 8 款全要素市售快捷教学样本与 12 条模拟批次台账，大幅提升现场答辩实用性。"
+      ],
+      "source": "https://sjy.scjgj.taizhou.gov.cn/cms_files/filemanager/750019032/attach/202411/831fac4102564e688c18033012111e87.pdf?fileName=GB2760-2024.pdf"
+    },
+    {
+      "id": "X-058",
+      "title": "三层自动 OCR 识图引擎",
+      "en": "3-TIER AUTO OCR PIPELINE",
+      "department": "食安智探系统架构",
+      "category": "智探架构",
+      "date": "2026-12-06",
+      "lead": "云端 GLM → 本地 PP-OCRv6 → Tesseract",
+      "clearance": "ARCHITECTURE",
+      "abstract": "面向弱网、限流与复杂反光包装场景设计的三层自动降级光学识图管线，兼顾转写准确率与浏览器端 1 秒极速离线识别。",
+      "findings": [
+        "V4.3 自托管集成 PaddleOCR PP-OCRv6 Small（ONNX Runtime Web）与 Y 坐标同行合并算法，浏览器内实测约 1.03 秒/99% 置信度。",
+        "支持手动框选包装背面配料表与营养成分表区域，识别结果先进入人工核对文本框再执行结构化解读。",
+        "全程在本地浏览器完成推理时照片零上传，保护用户隐私且无需额外服务器算力。"
+      ],
+      "source": "https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/"
+    },
+    {
+      "id": "X-059",
+      "title": "Natural Earth 点阵地球开屏",
+      "en": "DOT-MATRIX GLOBE ENTRY",
+      "department": "食安智探系统架构",
+      "category": "智探架构",
+      "date": "2026-12-06",
+      "lead": "14 节点 · 16 弧线 · 暖灰/碳墨/杏金美学",
+      "clearance": "ARCHITECTURE",
+      "abstract": "V5.0 定制的纯视觉交互开屏入口，采用 Natural Earth 大陆点阵掩膜地球模型，与后续莱茵档案终端保持统一纸面美学。",
+      "findings": [
+        "左上角并列展示「浙江农林大学 / ZHEJIANG A&F UNIVERSITY」与「食安智探 / SHIAN · ZHITAN」，右上角直达主站 site-of-nobody.top。",
+        "地球支持鼠标拖拽旋转、惯性阻尼与暂停动画控制，右侧杏金节点通过水平引线直接锚定到莱茵细线框体。",
+        "彻底移除无关游戏设定与背景音乐（0 音频请求），点击入口触发平滑缩放右移退场动画。"
+      ],
+      "source": "https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/"
+    },
+    {
+      "id": "X-060",
+      "title": "Caddy 静态子路径公网部署",
+      "en": "CADDY SUBPATH DEPLOYMENT",
+      "department": "食安智探系统架构",
+      "category": "智探架构",
+      "date": "2026-12-06",
+      "lead": "零侵入共址部署 · COOP/COEP 跨源隔离",
+      "clearance": "ARCHITECTURE",
+      "abstract": "采用 Vite 相对路径构建（base: './'）与 Caddy handle_path 静态挂载方案，零侵入上线至现有 Ubuntu + Docker Compose 服务器。",
+      "findings": [
+        "公网访问地址：https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/，与主站服务完全隔离零冲突。",
+        "配置 Cross-Origin-Opener-Policy 与 Cross-Origin-Embedder-Policy 响应头，支持本地 ONNX/WASM 高性能运行。",
+        "线上 1280×800 全链路实测通过（50/50 请求成功、0 控制台报错、0 页面异常、0 音频请求）。"
+      ],
+      "source": "https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/"
+    }
+  ]
+}

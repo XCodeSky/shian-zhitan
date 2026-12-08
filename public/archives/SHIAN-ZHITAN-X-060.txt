@@ -1,0 +1,18 @@
+﻿食安智探 · SHIAN ZHITAN DATABASE
+FILE X-060 / Caddy 静态子路径公网部署
+CADDY SUBPATH DEPLOYMENT
+
+所属模块：食安智探系统架构
+编目范围：2026-12-06
+核心指标：零侵入共址部署 · COOP/COEP 跨源隔离
+访问范围：ARCHITECTURE
+
+采用 Vite 相对路径构建（base: './'）与 Caddy handle_path 静态挂载方案，零侵入上线至现有 Ubuntu + Docker Compose 服务器。
+
+核验记录
+1. 公网访问地址：https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/，与主站服务完全隔离零冲突。
+2. 配置 Cross-Origin-Opener-Policy 与 Cross-Origin-Embedder-Policy 响应头，支持本地 ONNX/WASM 高性能运行。
+3. 线上 1280×800 全链路实测通过（50/50 请求成功、0 控制台报错、0 页面异常、0 音频请求）。
+
+标准与依据：https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/
+本档案由「食安智探」食品安全配料表核验系统整理，用于教学演示与科普参考。

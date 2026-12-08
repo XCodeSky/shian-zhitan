@@ -1,0 +1,18 @@
+﻿食安智探 · SHIAN ZHITAN DATABASE
+FILE X-059 / Natural Earth 点阵地球开屏
+DOT-MATRIX GLOBE ENTRY
+
+所属模块：食安智探系统架构
+编目范围：2026-12-06
+核心指标：14 节点 · 16 弧线 · 暖灰/碳墨/杏金美学
+访问范围：ARCHITECTURE
+
+V5.0 定制的纯视觉交互开屏入口，采用 Natural Earth 大陆点阵掩膜地球模型，与后续莱茵档案终端保持统一纸面美学。
+
+核验记录
+1. 左上角并列展示「浙江农林大学 / ZHEJIANG A&F UNIVERSITY」与「食安智探 / SHIAN · ZHITAN」，右上角直达主站 site-of-nobody.top。
+2. 地球支持鼠标拖拽旋转、惯性阻尼与暂停动画控制，右侧杏金节点通过水平引线直接锚定到莱茵细线框体。
+3. 彻底移除无关游戏设定与背景音乐（0 音频请求），点击入口触发平滑缩放右移退场动画。
+
+标准与依据：https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/
+本档案由「食安智探」食品安全配料表核验系统整理，用于教学演示与科普参考。

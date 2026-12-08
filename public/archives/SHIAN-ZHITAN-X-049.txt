@@ -1,0 +1,18 @@
+﻿食安智探 · SHIAN ZHITAN DATABASE
+FILE X-049 / PP-OCRv6 本地识图
+PP-OCRV6 LOCAL OCR
+
+所属模块：核心技术架构
+编目范围：V4.3 最新版
+核心指标：ONNX WebAssembly · 不上传照片
+访问范围：ARCHITECTURE
+
+内置轻量级 PP-OCRv6 Small ONNX 模型与 WebAssembly 推理管线，拍照与文字识别完全在用户设备浏览器内完成。
+
+核验记录
+1. 保护用户隐私：包装照片无需上传云端服务器。
+2. 首次加载缓存模型后，断网或弱网环境仍可稳定识图。
+3. 支持手动框选配料表局部区域，提高复杂包装识别准确率。
+
+标准与依据：https://shian-zhitan-web.pages.dev/
+本档案由「食安智探」食品安全配料表核验系统整理，用于教学演示与科普参考。

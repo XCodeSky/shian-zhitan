@@ -1,0 +1,50 @@
+export const SHELF_LIFE_BASIS_REF_URL: string;
+export const SC_RULE_REF_URL: string;
+export const SC_OFFICIAL_QUERY_URL: string;
+export const SC_PORTAL_FALLBACK_URL: string;
+export const SAMR_INSPECTION_URL: string;
+export const SC_CATEGORIES: Record<string, string>;
+export const PROVINCE_CODES: Record<string, string>;
+export const OFFICIAL_CHECK_LINKS: Array<{ name: string; url: string; desc: string }>;
+export const DEMO_SC_SAMPLES: Array<{ code: string; label: string }>;
+export function computeMod1110CheckDigit(digits13: string): number | null;
+export function formatIsoDate(date: Date): string;
+export function parseDateInput(raw: string): Date | null;
+export function parseDirectExpiryInput(raw: string): any;
+export function evaluateDirectExpiry(options?: {
+  expiryInput?: string;
+  today?: Date;
+  storageCondition?: string;
+  calcReference?: any;
+}): any;
+export function evaluateShelfLife(options?: {
+  prodDate?: string;
+  durationValue?: number | string;
+  durationUnit?: "day" | "month" | "year" | string;
+  today?: Date;
+  storageCondition?: string;
+}): any;
+export function decodeScCode(rawCode: string): any;
+export function buildInspectionGuide(options?: {
+  brandOrProduct?: string;
+  spec?: string;
+  producer?: string;
+  prodDate?: string;
+  batchNo?: string;
+  scCode?: string;
+}): any;
+export function extractPackMetaFromText(rawText?: string): {
+  scCode: string;
+  expiryDate: string;
+  expiryRaw: string;
+  expiryConflict: boolean;
+  expiryCandidates: Array<{ iso: string; matchedText: string }>;
+  prodDate: string;
+  durationValue: string;
+  durationUnit: "day" | "month" | "year";
+  batchNo: string;
+  spec: string;
+  brandOrProduct: string;
+  producer: string;
+  storageCondition: string;
+};

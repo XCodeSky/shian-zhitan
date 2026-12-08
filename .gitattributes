@@ -1,0 +1,2 @@
+# Match the LF output of scripts/export-records.mjs.
+public/archives/SHIAN-ZHITAN-*.txt text eol=lf

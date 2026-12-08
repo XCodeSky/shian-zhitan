@@ -1,0 +1,18 @@
+﻿食安智探 · SHIAN ZHITAN DATABASE
+FILE X-058 / 三层自动 OCR 识图引擎
+3-TIER AUTO OCR PIPELINE
+
+所属模块：食安智探系统架构
+编目范围：2026-12-06
+核心指标：云端 GLM → 本地 PP-OCRv6 → Tesseract
+访问范围：ARCHITECTURE
+
+面向弱网、限流与复杂反光包装场景设计的三层自动降级光学识图管线，兼顾转写准确率与浏览器端 1 秒极速离线识别。
+
+核验记录
+1. V4.3 自托管集成 PaddleOCR PP-OCRv6 Small（ONNX Runtime Web）与 Y 坐标同行合并算法，浏览器内实测约 1.03 秒/99% 置信度。
+2. 支持手动框选包装背面配料表与营养成分表区域，识别结果先进入人工核对文本框再执行结构化解读。
+3. 全程在本地浏览器完成推理时照片零上传，保护用户隐私且无需额外服务器算力。
+
+标准与依据：https://site-of-nobody.top/site-of-nobody/zafu/gunmu.top/
+本档案由「食安智探」食品安全配料表核验系统整理，用于教学演示与科普参考。

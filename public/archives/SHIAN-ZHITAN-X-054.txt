@@ -1,0 +1,18 @@
+﻿食安智探 · SHIAN ZHITAN DATABASE
+FILE X-054 / 离线 PWA 隐私架构
+OFFLINE PWA ARCHITECTURE
+
+所属模块：部署与运维
+编目范围：构建 72f05c71
+核心指标：Service Worker · 零后端
+访问范围：ARCHITECTURE
+
+纯静态 HTML/CSS/ES Modules 架构，配合 Service Worker 离线预缓存，支持桌面双击本地启动与 Caddy/Cloudflare 静态托管。
+
+核验记录
+1. 不依赖后端数据库与 API Key，零服务器计算成本。
+2. 支持子路径独立部署（如 /shian/），缓存作用域互不干扰。
+3. 手机端可“添加到主屏幕”获得类原生应用体验。
+
+标准与依据：https://shian-zhitan-web.pages.dev/
+本档案由「食安智探」食品安全配料表核验系统整理，用于教学演示与科普参考。

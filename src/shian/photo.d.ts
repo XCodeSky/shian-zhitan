@@ -1,0 +1,1 @@
+export function createPhotoPreview(elements: { canvas: HTMLCanvasElement; status: HTMLElement; toggle: HTMLButtonElement; reset: HTMLButtonElement }): { image: any; show(image: any): void; clear(): void; setEnabled(enabled: boolean): void; region(): any; describe(text: string): void };
