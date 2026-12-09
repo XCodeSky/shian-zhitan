@@ -25,11 +25,12 @@ import {
   swapBoard,
   ticketIsCurrent,
   type Board,
+  type NetContent,
   type Food,
   type PackSource,
   type Ticket,
 } from "./shian/food-session.js";
-import { detectNetContent } from "./shian/insights.js";
+import { netUnitFor, resolveNetContent } from "./shian/insights.js";
 import {
   compareMeasurements,
   formatMeasurement,
@@ -117,7 +118,7 @@ function extractProfile(
   rawText: string,
   analysis: any,
   fallbackTitle: string,
-  userNetAmount: number | null = null,
+  userNet: NetContent | null = null,
 ): CompareProfile {
   const titleMatch = rawText.match(/(?:产品名称|商品名称|商品名|品名)(?:[^：:\n]{0,24})?[：:]\s*([^\n（(●•·|｜]+)/);
   const top2 = (analysis?.all_ingredients ?? []).slice(0, 2).join(" / ");
@@ -142,23 +143,13 @@ function extractProfile(
   const unitKind: "g" | "ml" | "serving" = canNormalizePer100 ? (isLiquidFromTable ? "ml" : "g") : "serving";
   const expectedNetUnit = unitKind === "ml" ? "mL" : unitKind === "g" ? "g" : "";
 
-  const net = detectNetContent(rawText, expectedNetUnit || "g");
-  const netUnitMismatch = Boolean(
-    !(userNetAmount !== null && Number.isFinite(userNetAmount) && userNetAmount > 0) &&
-      net.detected &&
-      net.amount &&
-      expectedNetUnit &&
-      net.unit &&
-      net.unit !== expectedNetUnit
-  );
-  const netUnitMismatchNote = netUnitMismatch
-    ? `净含量为 ${net.amount} ${net.unit}，与营养表基准（${expectedNetUnit}）单位不同，无法直接换算整包；可填入同单位（${expectedNetUnit}）净含量后再算。`
-    : "";
-
-  const hasLabelNet = Boolean(net.detected && net.amount && net.amount > 0 && !netUnitMismatch);
-  const hasUserNet = userNetAmount !== null && Number.isFinite(userNetAmount) && userNetAmount > 0;
-  const confirmedNet = hasUserNet ? userNetAmount : hasLabelNet ? net.amount : null;
-  const netSource: "label" | "user" | "none" = hasUserNet ? "user" : hasLabelNet ? "label" : "none";
+  // 净含量与单品工作台用同一套规则：手填值带单位，只有与营养表同单位才参与换算。
+  const resolved = resolveNetContent(rawText, expectedNetUnit, userNet);
+  const net = resolved.net;
+  const netUnitMismatch = resolved.labelMismatch || resolved.userMismatch;
+  const netUnitMismatchNote = resolved.mismatchNote;
+  const confirmedNet = resolved.confirmedNet;
+  const netSource: "label" | "user" | "none" = resolved.netSource === "unknown" ? "none" : resolved.netSource;
 
   const toPer100 = canNormalizePer100 && basisAmount ? 100 / basisAmount : null;
 
@@ -167,13 +158,15 @@ function extractProfile(
   const netLabel =
     confirmedNet !== null
       ? netSource === "user"
-        ? `净含量 ${confirmedNet} ${displayUnit}（手动确认）`
+        ? `净含量 ${confirmedNet} ${displayUnit}（手动填写）`
         : net.isMultiPack && net.totalAmount
           ? `${singleNoun} ${confirmedNet} ${displayUnit}（整箱/${net.count}${unitKind === "ml" ? "瓶" : "包"}合计 ${net.totalAmount} ${displayUnit}）`
           : `净含量 ${confirmedNet} ${displayUnit}`
-      : netUnitMismatch
-        ? `净含量 ${net.amount} ${net.unit} 与原表（${displayUnit}）单位不一致`
-        : `净含量未知（原表：${benchmark || "未标示"}）`;
+      : resolved.userMismatch && resolved.user
+        ? `净含量 ${resolved.user.value} ${resolved.user.unit}（与原表单位不同，未用于换算）`
+        : resolved.labelMismatch
+          ? `净含量 ${net.amount} ${net.unit}（与原表单位不同）`
+          : `净含量未知（原表：${benchmark || "未标示"}）`;
 
   const consistencyWarnings: string[] = table?.consistencyWarnings ?? [];
   const conflictedItems = new Set<string>(table?.conflictedItems ?? []);
@@ -256,7 +249,7 @@ function allergenName(entry: any) {
 /** 页面差值列较窄：把“标示 0”的长说明换成短说法，导出 TXT 仍用完整说明。 */
 function shortDiff(text: string) {
   if (text.startsWith("均标示 0")) return "均为 0";
-  if (text.startsWith("含“标示 0”")) return "含标示 0，不排高低";
+  if (text.startsWith("含“标示 0”")) return "含标示 0";
   return text;
 }
 
@@ -316,24 +309,24 @@ function buildVerdict(
         basis: true,
         title: "整包/整瓶对比需先确认净含量",
         detail: missing.length
-          ? `${missing.join("、")}未标出净含量，系统不猜测一包/一瓶重量。请在对应食品栏填入净含量，或切换为「每 100 g/mL」对比。`
-          : "原表基准未包含克/毫升重量，无法可靠换算整包用量，请核对原表基准。",
+          ? `${missing.join("、")}没有标出净含量。在对应食品栏填入净含量，或切换为「每 100 g/mL」对比。`
+          : "原表基准不是克或毫升，请先核对原表基准。",
       };
     }
     if (!a.canNormalizePer100 || !b.canNormalizePer100) {
       return {
         tone: "warn",
         basis: true,
-        title: "当前基准无法直接换算到每 100g/mL",
-        detail: `食品 A 原表为「${a.benchmark}」，食品 B 原表为「${b.benchmark}」，缺少克/毫升换算基准，以下仅列出各原表或可核对项。`,
+        title: "原表基准不是克或毫升",
+        detail: `食品 A 原表为「${a.benchmark}」，食品 B 原表为「${b.benchmark}」，下面按原表数值列出。`,
       };
     }
     if (a.unitKind !== b.unitKind) {
       return {
         tone: "warn",
         basis: true,
-        title: "两款单位不同（每 100g vs 每 100mL），无法直接同基准比高低",
-        detail: `「${a.title}」按${a.unitKind === "g" ? "每 100 g" : "每 100 mL"}计量，「${b.title}」按${b.unitKind === "g" ? "每 100 g" : "每 100 mL"}计量，不同物理单位不能直接比较；两款都有净含量时，可以改按「整包 / 整瓶」对比。`,
+        title: "两款计量单位不同（每 100 g 与每 100 mL）",
+        detail: `「${a.title}」按${a.unitKind === "g" ? "每 100 g" : "每 100 mL"}计量，「${b.title}」按${b.unitKind === "g" ? "每 100 g" : "每 100 mL"}计量。两款都有净含量时，可以改按「整包 / 整瓶」对比。`,
       };
     }
   }
@@ -358,8 +351,8 @@ function buildVerdict(
       if (cmp.status === "overlap") {
         return {
           tone: "warn",
-          title: "想少糖对比：两款糖区间重叠，不强排高低",
-          detail: `${scope}，${fmtMeas(pick(a.metrics.sugar))} vs ${fmtMeas(pick(b.metrics.sugar))}，含 < / ≤ 上限区间，无法严格区分高低。`,
+          title: "想少糖对比：两款糖含量区间重叠，视为相近",
+          detail: `${scope}，${fmtMeas(pick(a.metrics.sugar))} vs ${fmtMeas(pick(b.metrics.sugar))}，标签用了 < 或 ≤ 上限，两款视为相近。`,
         };
       }
     }
@@ -378,7 +371,7 @@ function buildVerdict(
       if (cmp.status === "overlap") {
         return {
           tone: "warn",
-          title: "想少盐对比：两款钠区间重叠，不强排高低",
+          title: "想少盐对比：两款钠含量区间重叠，视为相近",
           detail: `${scope}，${fmtMeas(pick(a.metrics.sodium))} vs ${fmtMeas(pick(b.metrics.sodium))}。`,
         };
       }
@@ -407,9 +400,9 @@ function buildVerdict(
         b.possibleAllergens.length
           ? "warn"
           : "info",
-      title: "查过敏原并排核对（不按数量评优，请按自身过敏类别逐项核对）",
+      title: "查过敏原：按过敏类别逐项核对",
       detail:
-        "不同人对不同过敏原敏感度不同，任何“明确含有”或“可能含有 / 共用设备”均不可被另一款数量多寡抵消；未识别到不能据此判断不含。",
+        "对哪一类过敏，就看两款在这一类上是“明确含有”还是“可能含有”。",
     };
   }
 
@@ -570,28 +563,33 @@ function metricRows(a: CompareProfile, b: CompareProfile, mode: CompareMode): Me
     const vb = pickMetric(mb, mode);
     const numA = va?.canonicalAmount ?? null;
     const numB = vb?.canonicalAmount ?? null;
-    const maxVal = Math.max(numA ?? 0, numB ?? 0, 1);
+    const maxVal = Math.max(ma.conflicted ? 0 : (numA ?? 0), mb.conflicted ? 0 : (numB ?? 0), 1);
     const conflict = ma.conflicted || mb.conflicted;
     const cmp = aligned && !conflict ? compareMeasurements(va, vb, prefer) : { status: "missing", winner: null, diffText: "" };
     const aBetter = cmp.status === "separated" && cmp.winner === "a";
     const bBetter = cmp.status === "separated" && cmp.winner === "b";
     const rawHintA = va?.converted && ma.rawValue ? `（原：${ma.rawValue}）` : "";
     const rawHintB = vb?.converted && mb.rawValue ? `（原：${mb.rawValue}）` : "";
+    // 标为冲突的一侧（同一项多个数值或行间矛盾）不显示任何一个数值，也不画条形。
+    const disp = (p: CompareProfile, m: MetricVal, v: any, hint: string) =>
+      m.conflicted ? "数值待核对" : formatMeasurement(v, missingValueLabel(p, m, mode)) + hint;
+    const pct = (m: MetricVal, num: number | null) =>
+      m.conflicted || num === null ? 0 : Math.max(num > 0 ? 6 : 0, Math.round((num / maxVal) * 100));
     return {
       key,
       label,
       prefer,
-      dispA: formatMeasurement(va, missingValueLabel(a, ma, mode)) + rawHintA,
-      dispB: formatMeasurement(vb, missingValueLabel(b, mb, mode)) + rawHintB,
+      dispA: disp(a, ma, va, rawHintA),
+      dispB: disp(b, mb, vb, rawHintB),
       diffText: conflict ? "数值矛盾待核对" : !aligned ? (mode === "perPack" ? "缺同单位净含量" : "基准未对齐") : cmp.diffText || "未标示 / 不可比",
       aBetter,
       bBetter,
-      pctA: numA === null ? 0 : Math.max(numA > 0 ? 6 : 0, Math.round((numA / maxVal) * 100)),
-      pctB: numB === null ? 0 : Math.max(numB > 0 ? 6 : 0, Math.round((numB / maxVal) * 100)),
+      pctA: pct(ma, numA),
+      pctB: pct(mb, numB),
       toneA: ma.conflicted ? { barCls: "tone-danger", valCls: "is-risk" } : metricRiskTone(key, ma.per100?.canonicalAmount ?? null, aBetter),
       toneB: mb.conflicted ? { barCls: "tone-danger", valCls: "is-risk" } : metricRiskTone(key, mb.per100?.canonicalAmount ?? null, bBetter),
-      limitA: dailyLimitText(key, va),
-      limitB: dailyLimitText(key, vb),
+      limitA: ma.conflicted ? "" : dailyLimitText(key, va),
+      limitB: mb.conflicted ? "" : dailyLimitText(key, vb),
     };
   });
 }
@@ -604,7 +602,7 @@ function basisTips(a: CompareProfile, b: CompareProfile, mode: CompareMode): Bas
   if (b.netUnitMismatchNote) tips.push({ text: `食品 B：${b.netUnitMismatchNote}`, tone: "info" });
   if (mode === "per100" && (!a.canNormalizePer100 || !b.canNormalizePer100)) {
     tips.push({
-      text: `至少一款食品的原表没有标出克或毫升基准（A：${a.benchmark}；B：${b.benchmark}），无法可靠换算为每 100 g/mL。`,
+      text: `至少一款食品的原表基准不是克或毫升（A：${a.benchmark}；B：${b.benchmark}），下面按原表数值列出。`,
       tone: "info",
       basis: true,
     });
@@ -612,14 +610,14 @@ function basisTips(a: CompareProfile, b: CompareProfile, mode: CompareMode): Bas
     const both = a.confirmedNet !== null && b.confirmedNet !== null;
     const kind = (p: CompareProfile) => (p.unitKind === "g" ? "每 100 g（固体）" : "每 100 mL（饮品）");
     tips.push({
-      text: `食品 A 按${kind(a)}标示，食品 B 按${kind(b)}标示，不同物理单位不能直接同基准比高低。${both ? "两款都已确认净含量，可以改按整包/整瓶实际摄入对比。" : "分别填入同单位的净含量后，可以按整包/整瓶对比。"}`,
+      text: `食品 A 按${kind(a)}标示，食品 B 按${kind(b)}标示。${both ? "两款都有净含量，可以改按整包 / 整瓶对比。" : "分别填入同单位的净含量后，可以按整包 / 整瓶对比。"}`,
       tone: "info",
       switchTo: both ? "perPack" : undefined,
       basis: true,
     });
   } else if (mode === "perPack" && (a.confirmedNet === null || b.confirmedNet === null)) {
     tips.push({
-      text: "整包/整瓶对比只在读到或由你填入与营养表同单位的净含量时换算，不猜一瓶或一袋的重量。请在上方填入同单位净含量，或改回每 100 g/mL 同基准。",
+      text: "整包 / 整瓶对比需要与营养表同单位的净含量。在上方填入净含量，或改回每 100 g/mL。",
       tone: "info",
       switchTo: "per100",
       basis: true,
@@ -668,7 +666,7 @@ export class ShianCompareView {
   private savedScroll = 0;
   private returnFocus: HTMLElement | null = null;
   private openRequest = 0;
-  private rendered: { a: unknown; b: unknown; netA: number | null; netB: number | null; goal: string; mode: CompareMode } | null = null;
+  private rendered: { a: unknown; b: unknown; netA: NetContent | null; netB: NetContent | null; goal: string; mode: CompareMode } | null = null;
 
   constructor(viewport: HTMLElement, private callbacks: CompareCallbacks) {
     this.viewport = viewport;
@@ -687,6 +685,7 @@ export class ShianCompareView {
             <button class="sw-nav-btn sw-nav-exit" type="button" data-sc-nav="archive">三维档案<span aria-hidden="true">→</span></button>
           </nav>
         </header>
+        <p class="sw-archive-status" id="sc-archiveStatus" role="status" hidden></p>
 
         <div class="sw-intro">
           <h1 id="sc-title" tabindex="-1">两款食品同基准对比</h1>
@@ -766,7 +765,12 @@ export class ShianCompareView {
         <div class="sc-net-row">
           <label for="sc-net-${slot}">净含量</label>
           <input type="number" id="sc-net-${slot}" min="1" step="any" inputmode="decimal" placeholder="选填" title="标签没写净含量时填写；留空则用标签上的净含量" />
-          <span>g / mL</span>
+          <span class="sw-sample-pick sc-net-unit">
+            <select id="sc-net-unit-${slot}" aria-label="${title} 净含量单位">
+              <option value="g">g</option>
+              <option value="mL">mL</option>
+            </select>
+          </span>
         </div>
         <div class="sc-slot-status" id="sc-status-${slot}" data-stage="empty">
           <p class="sc-slot-status-text" id="sc-status-text-${slot}" aria-live="polite"></p>
@@ -782,6 +786,11 @@ export class ShianCompareView {
 
   get isOpen() {
     return this.visible;
+  }
+
+  /** 淡入淡出的状态：opening / open / closing / closed。对比页先播扫描转场，再淡入。 */
+  get transitionState() {
+    return this.transition.state;
   }
 
   /** 打开对比页；传入食品时把它放进 A（整条替换，旧照片和识别任务一起作废）。 */
@@ -805,6 +814,15 @@ export class ShianCompareView {
     if (!this.root.hidden) this.savedScroll = this.root.scrollTop;
     this.visible = false;
     this.transition.hide(reduced, onDone);
+  }
+
+  /** 三维档案入口的状态：载入中，或载入失败的原因（再点一次“三维档案”重试）；空文字时隐藏。 */
+  setArchiveStatus(text: string, tone: "" | "loading" | "failed") {
+    const status = this.q("sc-archiveStatus");
+    status.textContent = text;
+    status.dataset.tone = tone;
+    status.hidden = !text;
+    this.root.querySelector('[data-sc-nav="archive"]')?.setAttribute("aria-busy", String(tone === "loading"));
   }
 
   /** 包装核验的预填来源：A、B 各一款（优先文本框里最新的文字）。 */
@@ -989,9 +1007,13 @@ export class ShianCompareView {
     if (input.value !== food.draft) input.value = food.draft;
     input.readOnly = food.photoState === "loading" || food.photoState === "recognizing";
     const net = this.q<HTMLInputElement>(`sc-net-${slot}`);
-    const netText = food.userNet === null ? "" : String(food.userNet);
+    const unitSelect = this.q<HTMLSelectElement>(`sc-net-unit-${slot}`);
+    const netText = food.userNet ? String(food.userNet.value) : "";
     // 用户正在输入净含量时不覆盖（例如识别回调触发重绘）。
     if (document.activeElement !== net && net.value !== netText) net.value = netText;
+    // 单位：填过的按所填单位显示；还没填时跟随这款的营养表单位。
+    const unit = food.userNet?.unit || netUnitFor(food.confirmed?.analysis);
+    if (unit && document.activeElement !== unitSelect) unitSelect.value = unit;
     this.q(`sc-name-${slot}`).textContent = food.confirmed ? `${SLOT_LABEL[slot]}：${food.confirmed.name}` : SLOT_LABEL[slot];
     this.q(`sc-photo-${slot}`).hidden = !food.photo;
     const thumb = this.q<HTMLImageElement>(`sc-thumb-${slot}`);
@@ -1214,10 +1236,7 @@ export class ShianCompareView {
       </section>
 
       <section class="sc-section">
-        <div class="sc-section-head">
-          <h3>过敏原</h3>
-          <span class="sc-section-note">未识别到不能据此判断不含，请以包装实物为准</span>
-        </div>
+        <h3>过敏原</h3>
         <div class="sc-diff-grid">
           ${allergenBox("a", a)}
           ${allergenBox("b", b)}
@@ -1281,7 +1300,6 @@ export class ShianCompareView {
       "【致敏物质对照】",
       `- 食品 A：${allergenLine(a)}`,
       `- 食品 B：${allergenLine(b)}`,
-      "- 未识别到只表示这段标签文字里没有找到相关提示，不代表不含。",
       "",
       "【食品添加剂差异】",
       `- 仅食品 A：${listNames(sets.onlyA)}`,
@@ -1294,7 +1312,7 @@ export class ShianCompareView {
       "【标签原文：食品 B】",
       ...this.board.b.confirmed!.text.split(/\r?\n/).map((line) => `  ${line}`),
       "",
-      "声明：本报告依据输入文字或本地 OCR 识别结果生成，仅作食品标签科普与教学演示参考，不构成合规判定或医疗饮食建议。",
+      "本报告依据输入文字或本机识别结果生成，用于食品标签科普与教学演示。",
     ];
     downloadText(lines.join("\n"), `食安智探-双品对比-${safeFileName(a.title)}-vs-${safeFileName(b.title)}.txt`);
   }
@@ -1351,6 +1369,7 @@ export class ShianCompareView {
 
       const modeBtn = target.closest<HTMLButtonElement>("[data-sc-mode]");
       if (modeBtn) {
+        const fromReport = Boolean(modeBtn.closest("#sc-reportBody"));
         this.mode = modeBtn.dataset.scMode === "perPack" ? "perPack" : "per100";
         for (const button of this.root.querySelectorAll<HTMLButtonElement>("#sc-modeBar [data-sc-mode]")) {
           const active = button.dataset.scMode === this.mode;
@@ -1358,6 +1377,8 @@ export class ShianCompareView {
           button.setAttribute("aria-pressed", String(active));
         }
         this.renderReportArea();
+        // 报告里的“改按整包 / 整瓶对比”随报告重绘被替换：焦点移到口径切换上对应的按钮，键盘操作不丢焦点。
+        if (fromReport) this.root.querySelector<HTMLElement>("#sc-modeBar .is-active")?.focus({ preventScroll: true });
       }
     });
 
@@ -1386,14 +1407,17 @@ export class ShianCompareView {
         }
       });
       const net = this.q<HTMLInputElement>(`sc-net-${slot}`);
-      // 输入时立即生效；离开输入框时把显示值规范成实际采用的数值（无效输入显示为空）。
-      net.addEventListener("input", () => {
-        setUserNet(this.board[slot], net.value.trim());
+      const unitSelect = this.q<HTMLSelectElement>(`sc-net-unit-${slot}`);
+      // 数值和单位一起保存，输入时立即生效；离开输入框时把显示值规范成实际采用的数值（无效输入显示为空）。
+      const applyNet = () => {
+        setUserNet(this.board[slot], net.value.trim(), unitSelect.value);
         this.renderReportArea();
-      });
+      };
+      net.addEventListener("input", applyNet);
+      unitSelect.addEventListener("change", applyNet);
       net.addEventListener("change", () => {
         const value = this.board[slot].userNet;
-        net.value = value === null ? "" : String(value);
+        net.value = value ? String(value.value) : "";
       });
     }
 

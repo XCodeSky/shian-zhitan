@@ -165,8 +165,13 @@
   outline: none;
 }
 
-.sc-net-row span {
-  color: var(--sz-muted);
+.sc-net-unit select {
+  min-height: 36px;
+  padding: 0 30px 0 10px;
+  background-color: var(--sz-raised);
+  background-position:
+    calc(100% - 16px) 50%,
+    calc(100% - 11px) 50%;
 }
 
 /* 每栏状态：小圆点颜色表示是否已确认 */

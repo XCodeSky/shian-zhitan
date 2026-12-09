@@ -1,17 +1,27 @@
 const enterEase = "cubic-bezier(0.22, 1, 0.36, 1)";
 const exitEase = "cubic-bezier(0.4, 0, 1, 1)";
 
+export type SurfaceState = "opening" | "open" | "closing" | "closed";
+
 /** Owns the visible lifetime, including a close that interrupts an opening. */
 export class SurfaceTransition {
   private animations: Animation[] = [];
   private revision = 0;
+  private current: SurfaceState;
 
   constructor(
     private root: HTMLElement,
     private panel?: HTMLElement,
     private enterDuration = 300,
     private exitDuration = 200,
-  ) {}
+  ) {
+    this.current = root.hidden ? "closed" : "open";
+  }
+
+  /** 当前可见状态，调用方据此判断界面是否还盖在别的界面上，不必读 DOM 的 hidden 与动画。 */
+  get state(): SurfaceState {
+    return this.current;
+  }
 
   show(reduced: boolean) {
     this.run(true, reduced);
@@ -43,11 +53,13 @@ export class SurfaceTransition {
     this.animations.forEach((animation) => animation.cancel());
     this.animations = [];
     this.root.hidden = false;
-    this.root.dataset.transition = show ? "opening" : "closing";
+    this.current = show ? "opening" : "closing";
+    this.root.dataset.transition = this.current;
     const complete = () => {
       if (revision !== this.revision) return;
       this.root.hidden = !show;
-      this.root.dataset.transition = show ? "open" : "closed";
+      this.current = show ? "open" : "closed";
+      this.root.dataset.transition = this.current;
       this.animations.forEach((animation) => animation.cancel());
       this.animations = [];
       finished?.();

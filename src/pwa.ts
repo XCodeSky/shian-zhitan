@@ -70,7 +70,11 @@ export async function initPwa(notify: (message: string) => void) {
     registration.addEventListener("updatefound", watch);
     watch();
     refresh();
-    void navigator.serviceWorker.ready.then(() => { ready = true; failed = false; refresh(); });
+    void navigator.serviceWorker.ready.then(() => {
+      ready = true; failed = false; refresh();
+      // 告诉 Service Worker 这个页面已载入：旧版本页面都退出后，它据此删除旧缓存。
+      navigator.serviceWorker.controller?.postMessage({ type: "RHINE_CLIENT_READY" });
+    });
     let lastCheck = Date.now();
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && Date.now() - lastCheck > 3_600_000) {
@@ -81,10 +85,20 @@ export async function initPwa(notify: (message: string) => void) {
   refresh();
 }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("controllerchange", () => {
-  if (reloading) location.reload();
-  else refresh();
-});
+if ("serviceWorker" in navigator) {
+  let previousController = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    const controller = navigator.serviceWorker.controller;
+    const changedVersion = previousController && controller && previousController !== controller;
+    previousController = controller;
+    if (reloading) {
+      location.reload();
+      return;
+    }
+    if (started && changedVersion) tell("新版本已在其他窗口启用，刷新页面后使用。");
+    refresh();
+  });
+}
 document.addEventListener("click", async event => {
   const button = (event.target as Element).closest<HTMLButtonElement>("[data-pwa-action]");
   if (!button) return;

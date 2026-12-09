@@ -298,24 +298,71 @@ export function detectNetContent(rawText, basis) {
   };
 }
 
+/** 营养表换算整包时净含量应采用的单位：每 100 g/mL 或每份标明克、毫升时为 g/mL，其余为空。 */
+export function netUnitFor(analysis) {
+  const [table] = nutritionTables(analysis?.nutrition);
+  const unit = normalizeUnit(table?.basis?.unit);
+  return unit === "g" || unit === "mL" ? unit : "";
+}
+
+/** 手填净含量统一成 { value, unit, source }。旧调用直接传数字时，按营养表的单位理解。 */
+export function normalizeUserNet(userNet, basisUnit) {
+  if (userNet && typeof userNet === "object") {
+    const value = Number(userNet.value);
+    const unit = normalizeUnit(userNet.unit);
+    return Number.isFinite(value) && value > 0 && (unit === "g" || unit === "mL") ? { value, unit, source: "user" } : null;
+  }
+  const value = Number(userNet);
+  return Number.isFinite(value) && value > 0 && basisUnit ? { value, unit: basisUnit, source: "user" } : null;
+}
+
+/**
+ * 净含量的统一规则，单品、对比和导出共用：
+ * 1. 手填的净含量带单位，只有与营养表基准同单位时才用于换算；
+ * 2. 没有可用的手填值时，用标签上读出的同单位净含量；
+ * 3. 单位不同的净含量写明原因，不参与换算。
+ */
+export function resolveNetContent(rawText, basisUnit, userNet) {
+  const unit = normalizeUnit(basisUnit);
+  const user = normalizeUserNet(userNet, unit);
+  const net = detectNetContent(rawText, unit || "g");
+  const userUsable = Boolean(user && unit && user.unit === unit);
+  const labelUsable = net.detected && Boolean(unit) && net.unit === unit;
+  const userNote =
+    user && !userUsable
+      ? `你填的净含量是 ${formatNumber(user.value)} ${user.unit}，营养表${unit ? `按 ${unit} ` : "按每份"}标示，这次按原表基准显示。`
+      : "";
+  const labelNote =
+    !userUsable && net.detected && net.unit && unit && net.unit !== unit
+      ? `标签净含量是 ${formatNumber(net.amount)} ${net.unit}，营养表按 ${unit} 标示。在下方填入以 ${unit} 计的净含量后，可以按整包换算。`
+      : "";
+  const confirmedNet = userUsable ? user.value : labelUsable ? net.amount : null;
+  return {
+    net,
+    user,
+    unit,
+    confirmedNet,
+    netSource: userUsable ? "user" : labelUsable ? "label" : "unknown",
+    userMismatch: Boolean(user && !userUsable),
+    labelMismatch: Boolean(labelNote),
+    mismatchNote: userNote || labelNote,
+    isMultiPack: !userUsable && labelUsable && net.isMultiPack,
+  };
+}
+
 export function getPortionConfig(analysis, rawText, { userNetContent = null } = {}) {
   const [table] = nutritionTables(analysis?.nutrition);
   if (!table) return null;
   const basis = table.basis || { kind: "unknown", amount: null, unit: "" };
   const basisUnit = normalizeUnit(basis.unit);
-  const net = detectNetContent(rawText, basis);
-
-  const userNetNum = Number(userNetContent);
-  const hasUserNet = Number.isFinite(userNetNum) && userNetNum > 0;
+  const resolved = resolveNetContent(rawText, basisUnit === "g" || basisUnit === "mL" ? basisUnit : "", userNetContent);
+  const net = resolved.net;
+  const hasUserNet = resolved.netSource === "user";
 
   if (basis.kind === "serving") {
     const servingSizeText = basis.amount && basisUnit ? `（每份 ${formatNumber(basis.amount)} ${basisUnit}）` : "";
-    const confirmedNet = hasUserNet
-      ? userNetNum
-      : net.detected && net.unit === basisUnit
-        ? net.amount
-        : null;
-    const netSource = hasUserNet ? "user" : net.detected ? "label" : "unknown";
+    const confirmedNet = resolved.confirmedNet;
+    const netSource = resolved.netSource;
     const presets = [
       { label: "半份", amount: 0.5 },
       { label: `1 份${servingSizeText}`, amount: 1 },
@@ -345,6 +392,8 @@ export function getPortionConfig(analysis, rawText, { userNetContent = null } = 
       totalNet: !hasUserNet && net.isMultiPack ? net.totalAmount : null,
       multiPackLabel: !hasUserNet && net.isMultiPack ? `整箱/${net.count}包合计` : "",
       netSource,
+      netUnitMismatch: resolved.labelMismatch || resolved.userMismatch,
+      netUnitMismatchNote: resolved.mismatchNote,
       presets,
     };
   }
@@ -352,14 +401,12 @@ export function getPortionConfig(analysis, rawText, { userNetContent = null } = 
   if ((basis.kind === "per100" || basis.kind === "per") && Number(basis.amount) > 0 && (basisUnit === "g" || basisUnit === "mL")) {
     const isLiquid = basisUnit === "mL";
     const baseAmt = Number(basis.amount);
-    const labelMatchesUnit = net.detected && net.unit === basisUnit;
-    const netUnitMismatch = !hasUserNet && net.detected && Boolean(net.unit) && net.unit !== basisUnit;
-    const netUnitMismatchNote = netUnitMismatch
-      ? `标签净含量为 ${formatNumber(net.amount)} ${net.unit}，与营养表基准单位（${basisUnit}）不同，无法直接换算整包；可在下方填入同单位（${basisUnit}）净含量后再算。`
-      : "";
-    const isMultiPack = !hasUserNet && labelMatchesUnit && net.isMultiPack;
-    const confirmedNet = hasUserNet ? userNetNum : labelMatchesUnit ? net.amount : null;
-    const netSource = hasUserNet ? "user" : labelMatchesUnit ? "label" : "unknown";
+    const labelMatchesUnit = resolved.netSource === "label";
+    const netUnitMismatch = resolved.labelMismatch || resolved.userMismatch;
+    const netUnitMismatchNote = resolved.mismatchNote;
+    const isMultiPack = resolved.isMultiPack;
+    const confirmedNet = resolved.confirmedNet;
+    const netSource = resolved.netSource;
     const multiPackLabel = isMultiPack ? `整箱/${net.count}${isLiquid ? "瓶" : "包"}合计` : "";
 
     const presets = [];
@@ -480,14 +527,28 @@ export function buildGoalInsights(
   const fatRow = findNutrient(rows, ["脂肪"]);
   const transFatRow = findNutrient(rows, ["反式脂肪酸", "反式脂肪"]);
 
+  // 标为冲突的营养项（同一项有多个不同数值，或与其他行矛盾）不参与换算和判断，
+  // 否则结果会随行的先后顺序变化。页面和导出把它列为“数值待核对”，并写出全部原值。
+  const conflicted = (row) => Boolean(row) && conflictedSet.has(row.item);
+  const usable = (row) => (conflicted(row) ? null : row);
+  const allValues = (row) => [...new Set(rows.filter((r) => r.item === row.item).map((r) => r.value))].join(" / ");
   const scaled = {
-    sugar: scaleNutrient(sugarRow, factor),
-    carb: scaleNutrient(carbRow, factor),
-    sodium: scaleNutrient(sodiumRow, factor),
-    energy: scaleNutrient(energyRow, factor),
-    protein: scaleNutrient(proteinRow, factor),
-    fat: scaleNutrient(fatRow, factor),
-    transFat: scaleNutrient(transFatRow, factor),
+    sugar: scaleNutrient(usable(sugarRow), factor),
+    carb: scaleNutrient(usable(carbRow), factor),
+    sodium: scaleNutrient(usable(sodiumRow), factor),
+    energy: scaleNutrient(usable(energyRow), factor),
+    protein: scaleNutrient(usable(proteinRow), factor),
+    fat: scaleNutrient(usable(fatRow), factor),
+    transFat: scaleNutrient(usable(transFatRow), factor),
+  };
+  const rowsByKey = {
+    sugar: sugarRow,
+    carb: carbRow,
+    sodium: sodiumRow,
+    energy: energyRow,
+    protein: proteinRow,
+    fat: fatRow,
+    transFat: transFatRow,
   };
 
   const highlights = extractIngredientHighlights(analysis);
@@ -504,8 +565,8 @@ export function buildGoalInsights(
 
   const sugarBreakdown = {
     nutritionSugar: sugarRow
-      ? conflictedSet.has("糖") || conflictedSet.has("添加糖")
-        ? `${sugarRow.value}（与碳水化合物矛盾，请核对原文）`
+      ? conflicted(sugarRow)
+        ? `${allValues(sugarRow)}（数值待核对）`
         : `${sugarRow.value}（按 ${portionText} 计 ${scaled.sugar?.formatted || sugarRow.value}）`
       : "营养表未单列“糖”",
     sugarSources: highlights.sugarSourceDetails.map(formatDetailTerm),
@@ -518,7 +579,7 @@ export function buildGoalInsights(
     missingChecks.push({
       key: "nutrition",
       title: "营养成分表待核对",
-      detail: "当前文字中未读到营养成分表，无法换算实际摄入量。如果包装另一面印有营养表，建议补拍另一面或补充粘贴。",
+      detail: "当前文字里没有营养成分表。包装另一面印有营养表时，补拍或补充粘贴后可以换算实际摄入量。",
     });
   } else {
     if (!sugarRow) {
@@ -559,13 +620,15 @@ export function buildGoalInsights(
     const sweetenerPart = sugarBreakdown.sweeteners.length
       ? `甜味剂（代糖）：${sugarBreakdown.sweeteners.join("、")}。`
       : "";
-    if (scaled.sugar) {
+    if (conflicted(sugarRow)) {
+      tone = "warn";
+      headline = `营养表里「${sugarRow.item}」的数值待核对：${allValues(sugarRow)}。`;
+      lead = `${sugarSrcPart}${sweetenerPart}`;
+      howToChoose = "对照包装保留正确的数值后重新解读，再看换算结果。";
+    } else if (scaled.sugar) {
       const sVal = scaled.sugar.scaledAmount;
       const halfScaled = scaleNutrient(sugarRow, factor / 2);
-      if (conflictedSet.has("糖") || conflictedSet.has("添加糖")) {
-        tone = "warn";
-        headline = "营养表糖与碳水化合物数值矛盾，请先核对包装原文。";
-      } else if (scaled.sugar.isLabeledZero) {
+      if (scaled.sugar.isLabeledZero) {
         tone = "ok";
         headline = `营养表标示糖为 0（按 ${portionText} 计 ${scaled.sugar.formatted}）${sweetenerPart ? "，甜味来自代糖" : ""}。`;
       } else if (scaled.sugar.comparator) {
@@ -577,7 +640,7 @@ export function buildGoalInsights(
         headline = `按 ${portionText} 计，约摄入 ${scaled.sugar.formatted} 糖。`;
       }
       const halfPart = halfScaled && sVal > 0 && !scaled.sugar.comparator && portionConfig?.confirmedNet ? `，吃/喝一半（${halfText}）约 ${halfScaled.formatted}` : "";
-      const zeroNote = scaled.sugar.isLabeledZero ? "（“标示 0”系依 GB 28050 界限值标示，不等同于绝对零含量。）" : "";
+      const zeroNote = scaled.sugar.isLabeledZero ? "（“标示 0”表示低于 GB 28050 规定的界限值。）" : "";
       lead = `营养表（${table.benchmark}）标示糖 ${sugarRow.value}${halfPart}${zeroNote}。${sugarSrcPart}${sweetenerPart}`;
       howToChoose = `控糖时把“营养表糖含量”“配料糖源”和“甜味剂”分开看；若要算整瓶/整包摄入量，请先在下方确认同单位净含量。`;
     } else {
@@ -588,7 +651,12 @@ export function buildGoalInsights(
       howToChoose = "选低糖食品时，若营养表未单列“糖”，可优先看配料表是否列出白砂糖、果葡糖浆等糖源，并区分代糖甜味剂。";
     }
   } else if (goal === "low-sodium") {
-    if (scaled.sodium) {
+    if (conflicted(sodiumRow)) {
+      tone = "warn";
+      headline = `营养表里「钠」的数值待核对：${allValues(sodiumRow)}。`;
+      lead = "";
+      howToChoose = "对照包装保留正确的数值后重新解读，再看换算结果。";
+    } else if (scaled.sodium) {
       const naVal = scaled.sodium.scaledAmount;
       const pctWho = Math.round((naVal / 2000) * 100);
       if (naVal >= 600) {
@@ -610,7 +678,12 @@ export function buildGoalInsights(
       howToChoose = "控盐时重点看营养成分表里的“钠（mg）”和 NRV%，不要只凭吃起来咸不咸判断。";
     }
   } else if (goal === "protein") {
-    if (scaled.protein) {
+    if (conflicted(proteinRow)) {
+      tone = "warn";
+      headline = `营养表里「蛋白质」的数值待核对：${allValues(proteinRow)}。`;
+      lead = "";
+      howToChoose = "对照包装保留正确的数值后重新解读，再看换算结果。";
+    } else if (scaled.protein) {
       const pVal = scaled.protein.scaledAmount;
       if (pVal >= 10) tone = "ok";
       headline = `按 ${portionText} 计约提供 ${scaled.protein.formatted} 蛋白质。`;
@@ -636,7 +709,7 @@ export function buildGoalInsights(
     } else {
       tone = "ok";
       headline = "当前输入未识别到八大类常见致敏物质提示。";
-      lead = "请注意：“未识别到”仅代表本次文字中未出现相关关键词，不能据此判断绝对不含，仍需核对实物包装背面全部小字。";
+      lead = "";
     }
     howToChoose = "查过敏原时要同时看两处：配料表括号里的复配成分（如酪蛋白酸钠属于乳源），以及配料表下方的“可能含有/同一生产线”提示。";
   } else {
@@ -678,23 +751,38 @@ export function buildGoalInsights(
 
   const metrics = [];
   for (const key of metricOrder) {
+    const row = rowsByKey[key];
+    if (conflicted(row)) {
+      metrics.push({
+        key,
+        label: row.item,
+        intake: "待核对",
+        rawValue: allValues(row),
+        nrv: "—",
+        converted: false,
+        isLabeledZero: false,
+        conflicted: true,
+        impact: NUTRIENT_IMPACTS[row.item] || "",
+        highlight: false,
+      });
+      continue;
+    }
     const item = scaled[key];
     if (!item) continue;
     metrics.push({
       key,
       label: item.item,
-      intake: conflictedSet.has(item.item) ? `${item.formatted}（待核对）` : item.formatted,
+      intake: item.formatted,
       rawValue: item.rawValue,
       nrv: item.nrv,
       converted: item.converted,
       isLabeledZero: item.isLabeledZero,
-      conflicted: conflictedSet.has(item.item),
+      conflicted: false,
       impact: NUTRIENT_IMPACTS[item.item] || "",
       highlight:
-        !conflictedSet.has(item.item) &&
-        ((goal === "low-sugar" && (key === "sugar" || key === "carb")) ||
-          (goal === "low-sodium" && key === "sodium") ||
-          (goal === "protein" && key === "protein")),
+        (goal === "low-sugar" && (key === "sugar" || key === "carb")) ||
+        (goal === "low-sodium" && key === "sodium") ||
+        (goal === "protein" && key === "protein"),
     });
   }
 

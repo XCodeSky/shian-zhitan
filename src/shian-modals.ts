@@ -66,14 +66,14 @@ export function packCheckMarkup(context: PackContext) {
     <div class="shian-tool-panel pc-panel-root">
       ${sourcePickerMarkup(context)}
       <div class="pc-tabs" role="tablist" aria-label="包装核验功能切换">
-        <button class="pc-tab is-active" type="button" role="tab" aria-selected="true" data-pc-tab="shelf">查到期</button>
-        <button class="pc-tab" type="button" role="tab" aria-selected="false" data-pc-tab="sc">SC 编号</button>
-        <button class="pc-tab" type="button" role="tab" aria-selected="false" data-pc-tab="inspect">抽检自查</button>
-        <button class="pc-tab" type="button" role="tab" aria-selected="false" data-pc-tab="demo">模拟批次（教学）</button>
+        <button class="pc-tab is-active" type="button" id="pc-tab-shelf" role="tab" aria-controls="pc-pane-shelf" aria-selected="true" tabindex="0" data-pc-tab="shelf">查到期</button>
+        <button class="pc-tab" type="button" id="pc-tab-sc" role="tab" aria-controls="pc-pane-sc" aria-selected="false" tabindex="-1" data-pc-tab="sc">SC 编号</button>
+        <button class="pc-tab" type="button" id="pc-tab-inspect" role="tab" aria-controls="pc-pane-inspect" aria-selected="false" tabindex="-1" data-pc-tab="inspect">抽检自查</button>
+        <button class="pc-tab" type="button" id="pc-tab-demo" role="tab" aria-controls="pc-pane-demo" aria-selected="false" tabindex="-1" data-pc-tab="demo">模拟批次（教学）</button>
       </div>
 
       <!-- Tab 1: 查到期（优先「包装写了到期日」，次选「只有生产日期和保质期」） -->
-      <div class="pc-pane" data-pc-pane="shelf">
+      <div class="pc-pane" id="pc-pane-shelf" role="tabpanel" aria-labelledby="pc-tab-shelf" data-pc-pane="shelf">
         <div class="pc-mode-switch" role="group" aria-label="到期日核验方式">
           <button class="pc-mode-btn is-active" type="button" data-pc-expiry-mode="direct" aria-pressed="true">包装写了到期日</button>
           <button class="pc-mode-btn" type="button" data-pc-expiry-mode="calc" aria-pressed="false">按生产日期推算</button>
@@ -81,7 +81,7 @@ export function packCheckMarkup(context: PackContext) {
 
         <!-- 1A. 包装写了到期日 -->
         <div class="pc-subpane" data-pc-expiry-pane="direct">
-          <p class="pc-intro">输入或粘贴包装上的到期日，例如“保质期至：2026-12-20”。不会从批号猜日期。</p>
+          <p class="pc-intro">输入或粘贴包装上的到期日，例如“保质期至：2026-12-20”。</p>
           <div class="shian-tool-search">
             <input id="pc-expiry-input" type="text" autocomplete="off" placeholder="如 保质期至：2026-12-20 或 20261220" />
             <button class="sw-btn sw-btn-solid" id="pc-expiry-btn" type="button">查到期</button>
@@ -92,11 +92,12 @@ export function packCheckMarkup(context: PackContext) {
             <button class="sw-text-btn" type="button" data-pc-direct-sample="@today">今天到期</button>
             <button class="sw-text-btn" type="button" data-pc-direct-sample="保质期到期日：2026-10-01">已过期</button>
           </div>
+          <div id="pc-direct-output" aria-live="polite"></div>
         </div>
 
         <!-- 1B. 只有生产日期和保质期 -->
         <div class="pc-subpane" data-pc-expiry-pane="calc" hidden>
-          <p class="pc-intro">包装没写到期日时，用生产日期和保质期推算。临近到期请以包装实物为准。</p>
+          <p class="pc-intro">包装没写到期日时，用生产日期和保质期推算。</p>
           <div class="pc-form-grid">
             <label class="pc-field">
               <span>生产日期</span>
@@ -104,7 +105,7 @@ export function packCheckMarkup(context: PackContext) {
             </label>
             <label class="pc-field">
               <span>保质期</span>
-              <input id="pc-shelf-val" type="number" min="1" max="3650" step="1" placeholder="如 180 或 9" />
+              <input id="pc-shelf-val" type="text" inputmode="numeric" autocomplete="off" placeholder="如 180 或 9个月" />
             </label>
             <label class="pc-field">
               <span>单位</span>
@@ -125,13 +126,12 @@ export function packCheckMarkup(context: PackContext) {
             <button class="sw-text-btn" type="button" data-pc-shelf-preset="fresh">新鲜</button>
             <button class="sw-text-btn" type="button" data-pc-shelf-preset="expired">已过期</button>
           </div>
+          <div id="pc-calc-output" aria-live="polite"></div>
         </div>
-
-        <div id="pc-shelf-output"></div>
       </div>
 
       <!-- Tab 2: SC 食品生产许可证编号本地解读（GB/T 17710 MOD 11,10） -->
-      <div class="pc-pane" data-pc-pane="sc" hidden>
+      <div class="pc-pane" id="pc-pane-sc" role="tabpanel" aria-labelledby="pc-tab-sc" data-pc-pane="sc" hidden>
         <p class="pc-intro">输入包装上的 14 位 SC 编号，在本机校验末位（GB/T 17710），并解读品类和工厂所在地。</p>
         <div class="shian-tool-search">
           <input id="pc-sc-input" type="text" autocomplete="off" placeholder="输入 SC 编号，例如 ${escapeHtml(DEMO_SC_SAMPLES[0].code)}" />
@@ -145,7 +145,7 @@ export function packCheckMarkup(context: PackContext) {
       </div>
 
       <!-- Tab 3: 官方抽检自查与直达指引 -->
-      <div class="pc-pane" data-pc-pane="inspect" hidden>
+      <div class="pc-pane" id="pc-pane-inspect" role="tabpanel" aria-labelledby="pc-tab-inspect" data-pc-pane="inspect" hidden>
         <p class="pc-intro">从当前标签提取核对字段，可以逐项修改。这里只在本机生成检索词，抽检结果请到官方页面核对。</p>
         <div class="pc-form-grid pc-form-grid-2">
           <label class="pc-field">
@@ -182,9 +182,9 @@ export function packCheckMarkup(context: PackContext) {
       </div>
 
       <!-- Tab 4: 保留原 12 条模拟批次教学演示 -->
-      <div class="pc-pane" data-pc-pane="demo" hidden>
+      <div class="pc-pane" id="pc-pane-demo" role="tabpanel" aria-labelledby="pc-tab-demo" data-pc-pane="demo" hidden>
         <div class="shian-demo-banner">
-          <strong>教学演示</strong>只支持下方 ${BATCHES.length} 条虚构批次号（SP-20261101-01 至 12），不代表真实商品。
+          <strong>教学演示</strong>下方 ${BATCHES.length} 条批次号（SP-20261101-01 至 12）为虚构数据。
         </div>
         <div class="shian-tool-search">
           <input id="modal-batch-input" type="text" autocomplete="off" placeholder="输入演示批次号，例如 SP-20261104-04" />
@@ -213,15 +213,28 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
       const active = t.dataset.pcTab === tabId;
       t.classList.toggle("is-active", active);
       t.setAttribute("aria-selected", String(active));
+      t.tabIndex = active ? 0 : -1;
     }
     for (const p of panes) {
       p.hidden = p.dataset.pcPane !== tabId;
     }
   };
 
-  for (const t of tabs) {
-    t.addEventListener("click", () => {
-      if (t.dataset.pcTab) activateTab(t.dataset.pcTab);
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => activateTab(tab.dataset.pcTab!));
+    tab.addEventListener("keydown", (event) => {
+      let next: number;
+      switch (event.key) {
+        case "ArrowLeft": next = (index - 1 + tabs.length) % tabs.length; break;
+        case "ArrowRight": next = (index + 1) % tabs.length; break;
+        case "Home": next = 0; break;
+        case "End": next = tabs.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      const nextTab = tabs[next];
+      activateTab(nextTab.dataset.pcTab!);
+      nextTab.focus();
     });
   }
 
@@ -240,7 +253,16 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
   const shelfValInput = root.querySelector<HTMLInputElement>("#pc-shelf-val");
   const shelfUnitSelect = root.querySelector<HTMLSelectElement>("#pc-shelf-unit");
   const shelfBtn = root.querySelector<HTMLButtonElement>("#pc-shelf-btn");
-  const shelfOutput = root.querySelector<HTMLElement>("#pc-shelf-output");
+  const directOutput = root.querySelector<HTMLElement>("#pc-direct-output");
+  const calcOutput = root.querySelector<HTMLElement>("#pc-calc-output");
+
+  /** 冲突时的候选按钮：点一个就填回输入框，并经同一个入口重新计算。 */
+  const candidateButtons = (attr: string, candidates: Array<{ value: string; label: string }>) =>
+    candidates.length
+      ? `<div class="pc-candidates">${candidates
+          .map((c) => `<button class="sw-btn" type="button" ${attr}="${escapeHtml(c.value)}">${escapeHtml(c.label)}</button>`)
+          .join("")}</div>`
+      : "";
 
   const setExpiryMode = (mode: "direct" | "calc") => {
     for (const b of expiryModeBtns) {
@@ -261,7 +283,7 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
   }
 
   const runDirectExpiry = (rawOverride?: string) => {
-    if (!expiryInput || !shelfOutput) return;
+    if (!expiryInput || !directOutput) return;
     if (rawOverride !== undefined) expiryInput.value = rawOverride;
     const calcRef =
       prodInput?.value && shelfValInput?.value
@@ -278,30 +300,22 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
       calcReference: calcRef,
     });
     if (!res.ok) {
-      const candidatesHtml =
-        res.conflict && Array.isArray(res.candidates) && res.candidates.length
-          ? `<div class="sw-row" style="margin-top:4px;">
-              ${res.candidates
-                .map(
-                  (c: any) =>
-                    `<button class="sw-btn sw-btn-solid" type="button" data-pc-direct-sample="${escapeHtml(c.matchedText)}">确认按 ${escapeHtml(c.iso)}（${escapeHtml(c.matchedText)}）</button>`
-                )
-                .join("")}
-            </div>`
-          : "";
-      shelfOutput.innerHTML = `
+      const candidates = res.conflict
+        ? (res.candidates as Array<{ iso: string; matchedText: string }>).map((c) => ({ value: c.matchedText, label: c.matchedText }))
+        : [];
+      directOutput.innerHTML = `
         <div class="pc-card is-warn">
           <div class="pc-card-head">
             <span class="pc-badge is-warn">${res.conflict ? "日期冲突，待确认" : "待核对"}</span>
             <strong class="pc-card-title">${escapeHtml(res.error)}</strong>
           </div>
           ${res.rawInput ? `<p class="pc-raw-echo">相关原文：<code>${escapeHtml(res.rawInput)}</code></p>` : ""}
-          ${candidatesHtml}
+          ${candidateButtons("data-pc-direct-sample", candidates)}
         </div>
       `;
       return;
     }
-    shelfOutput.innerHTML = `
+    directOutput.innerHTML = `
       <div class="pc-card is-${escapeHtml(res.status)}">
         <div class="pc-card-head">
           <span class="pc-source-tag is-direct">${escapeHtml(res.sourceBadge)}</span>
@@ -321,7 +335,7 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
   };
 
   const runShelfCalc = () => {
-    if (!prodInput || !shelfValInput || !shelfUnitSelect || !shelfOutput) return;
+    if (!prodInput || !shelfValInput || !shelfUnitSelect || !calcOutput) return;
     const res = evaluateShelfLife({
       prodDate: prodInput.value,
       durationValue: shelfValInput.value,
@@ -329,30 +343,20 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
       storageCondition: meta.storageCondition,
     });
     if (!res.ok) {
-      const candidatesHtml =
-        res.conflict && Array.isArray(res.candidates) && res.candidates.length
-          ? `<div class="sw-row" style="margin-top:4px;">
-              ${res.candidates
-                .map(
-                  (c: any) =>
-                    `<button class="sw-btn sw-btn-solid" type="button" data-pc-direct-sample="${escapeHtml(c.matchedText)}">确认按 ${escapeHtml(c.iso)}（${escapeHtml(c.matchedText)}）</button>`
-                )
-                .join("")}
-            </div>`
-          : "";
-      shelfOutput.innerHTML = `
+      const attr = res.conflictField === "shelf" ? "data-pc-shelf-candidate" : "data-pc-prod-candidate";
+      calcOutput.innerHTML = `
         <div class="pc-card is-warn">
           <div class="pc-card-head">
-            <span class="pc-badge is-warn">${res.conflict ? "日期冲突，待确认" : "待核对"}</span>
+            <span class="pc-badge is-warn">${res.conflict ? (res.conflictField === "shelf" ? "保质期冲突，待确认" : "日期冲突，待确认") : "待核对"}</span>
             <strong class="pc-card-title">${escapeHtml(res.error)}</strong>
           </div>
           ${res.rawInput ? `<p class="pc-raw-echo">相关原文：<code>${escapeHtml(res.rawInput)}</code></p>` : ""}
-          ${candidatesHtml}
+          ${res.conflict ? candidateButtons(attr, res.candidates) : ""}
         </div>
       `;
       return;
     }
-    shelfOutput.innerHTML = `
+    calcOutput.innerHTML = `
       <div class="pc-card is-${escapeHtml(res.status)}">
         <div class="pc-card-head">
           <span class="pc-source-tag is-calc">${escapeHtml(res.sourceBadge)}</span>
@@ -393,6 +397,18 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
     if (!scInput || !scOutput) return;
     if (code !== undefined) scInput.value = code;
     const res = decodeScCode(scInput.value);
+    if (!res.ok && res.status === "conflict") {
+      scOutput.innerHTML = `
+        <div class="pc-card is-warn">
+          <div class="pc-card-head">
+            <span class="pc-badge is-warn">编号冲突，待确认</span>
+            <strong class="pc-card-title">${escapeHtml(res.error)}</strong>
+          </div>
+          ${candidateButtons("data-pc-sc-sample", (res.candidates as string[]).map((code) => ({ value: code, label: code })))}
+        </div>
+      `;
+      return;
+    }
     if (!res.ok) {
       const isChecksum = res.status === "checksum_error";
       scOutput.innerHTML = `
@@ -508,7 +524,6 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
 
     insOutput.innerHTML = `
       <div class="pc-card is-ok">
-        <div class="pc-local-notice">说明：本工具仅在本地生成核对清单与检索词，抽检结果需前往官方抽检页面核对。</div>
         ${guide.scSummary ? `<p class="pc-sc-inline">已关联 SC 编号：<strong>${escapeHtml(guide.scSummary)}</strong></p>` : ""}
         ${fieldsGridHtml}
         ${queriesHtml}
@@ -601,6 +616,21 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
       return;
     }
 
+    const prodCandidate = target.closest<HTMLElement>("[data-pc-prod-candidate]");
+    if (prodCandidate?.dataset.pcProdCandidate && prodInput) {
+      prodInput.value = prodCandidate.dataset.pcProdCandidate;
+      runShelfCalc();
+      return;
+    }
+    const shelfCandidate = target.closest<HTMLElement>("[data-pc-shelf-candidate]");
+    if (shelfCandidate?.dataset.pcShelfCandidate && shelfValInput && shelfUnitSelect) {
+      const [value, unit] = shelfCandidate.dataset.pcShelfCandidate.split("|");
+      shelfValInput.value = value;
+      shelfUnitSelect.value = unit;
+      runShelfCalc();
+      return;
+    }
+
     const scSample = target.closest<HTMLElement>("[data-pc-sc-sample]");
     if (scSample?.dataset.pcScSample) {
       runSc(scSample.dataset.pcScSample);
@@ -632,9 +662,10 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
       if (field) field.value = "";
     }
     if (shelfUnitSelect) shelfUnitSelect.value = "day";
-    if (shelfOutput) shelfOutput.innerHTML = "";
-    if (scOutput) scOutput.innerHTML = "";
+    for (const output of [directOutput, calcOutput, scOutput]) if (output) output.innerHTML = "";
 
+    // 原文里的全部候选原样填入（多个值用“；”隔开），计算与手动输入走同一个入口：
+    // 只有一个值时直接算；有冲突时显示候选，由用户点选，不按出现顺序挑第一个。
     if (meta.prodDate && prodInput) prodInput.value = meta.prodDate;
     if (meta.durationValue && shelfValInput) shelfValInput.value = meta.durationValue;
     if (meta.durationUnit && shelfUnitSelect) shelfUnitSelect.value = meta.durationUnit;

@@ -7,6 +7,8 @@ import { mountEntrySphere, type SphereControl } from "./shian-entry-sphere";
 type EntryHandlers = {
   onEnterWorkbench: () => void;
   onEnterArchive: () => void;
+  /** 进入三维档案前调用：返回 false 时（三维档案载入失败）留在首页，不播放退场。 */
+  prepareArchive?: () => Promise<boolean>;
   onOpenExpiry?: (trigger?: HTMLElement) => void;
   /** 首页真正隐藏（淡出结束）时调用。 */
   onHidden?: () => void;
@@ -29,6 +31,8 @@ export class ShianSphereEntry {
   private pauseBtn: HTMLButtonElement;
   private sphereControl?: SphereControl;
   private exiting = false;
+  private preparing = false;
+  private archiveStatus!: HTMLElement;
 
   constructor(viewport: HTMLElement, private handlers: EntryHandlers) {
     this.root = document.createElement("section");
@@ -122,6 +126,7 @@ export class ShianSphereEntry {
                 <i aria-hidden="true">→</i>
               </button>
             </div>
+            <p class="se-status" id="se-archive-status" role="status" hidden></p>
           </section>
         </div>
 
@@ -136,6 +141,7 @@ export class ShianSphereEntry {
     this.sphereWrap = this.root.querySelector<HTMLElement>(".se-sphere")!;
     this.graphic = this.root.querySelector<SVGSVGElement>("#se-sphere-svg")!;
     this.pauseBtn = this.root.querySelector<HTMLButtonElement>("[data-se-pause]")!;
+    this.archiveStatus = this.root.querySelector<HTMLElement>("#se-archive-status")!;
 
     this.root.addEventListener("click", (e) => {
       const btn = (e.target as Element).closest<HTMLElement>("[data-se-enter]");
@@ -145,8 +151,8 @@ export class ShianSphereEntry {
           this.handlers.onOpenExpiry?.(btn);
           return;
         }
-        const target = mode === "archive" ? "archive" : "workbench";
-        void this.exitTo(target);
+        if (mode === "archive") void this.enterArchive();
+        else void this.exitTo("workbench");
       }
     });
 
@@ -157,6 +163,25 @@ export class ShianSphereEntry {
     });
 
     this.start();
+  }
+
+  /** 三维档案入口下方的状态：载入中、载入失败的原因；空文字时隐藏。 */
+  setArchiveStatus(text: string, tone: "" | "loading" | "failed") {
+    this.archiveStatus.textContent = text;
+    this.archiveStatus.dataset.tone = tone;
+    this.archiveStatus.hidden = !text;
+    this.root.querySelector('[data-se-enter="archive"]')?.setAttribute("aria-busy", String(tone === "loading"));
+  }
+
+  private async enterArchive() {
+    if (this.exiting || this.preparing) return;
+    if (this.handlers.prepareArchive) {
+      this.preparing = true;
+      const ok = await this.handlers.prepareArchive().catch(() => false);
+      this.preparing = false;
+      if (!ok || this.root.hidden) return;
+    }
+    void this.exitTo("archive");
   }
 
   start() {

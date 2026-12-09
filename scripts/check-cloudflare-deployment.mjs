@@ -13,7 +13,8 @@ if (actual.version !== expected.version || JSON.stringify(actual.files) !== JSON
   throw Error(`Release mismatch: expected ${expected.version}, got ${actual.version}`);
 let next = 0;
 let checked = 0;
-const files = [...expected.files, 'sw.js', 'update.html', 'update.js', 'fonts/novecento/RhineLabNovecento.css'];
+// Verify every released file (pwa-build.json release list), including the OCR engines and sample photo.
+const files = (expected.release ?? [...expected.files, 'sw.js', 'update.html', 'update.js']).filter(path => path !== 'pwa-build.json');
 await Promise.all(Array.from({ length: 6 }, async () => {
   while (next < files.length) {
     const path = files[next++];

@@ -201,6 +201,70 @@ export function parseDateInput(raw) {
   return d;
 }
 
+// 计算表单只接受完整字段。预填把提取到的多个值用明确的分隔符连接。
+const DATE_TOKEN = "\\d{4}[-/.年]\\s*\\d{1,2}[-/.月]\\s*\\d{1,2}\\s*日?|\\d{8}";
+const DURATION_TOKEN = "(\\d+(?:\\.\\d+)?)\\s*(天|日|个月|月|年)";
+const SHELF_FIELD = new RegExp("^(?:保质期[：:\\s]*)?" + DURATION_TOKEN + "$");
+
+function uniqueBy(items, key) {
+  const seen = new Set();
+  return items.filter((item) => {
+    const k = key(item);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+function parseCandidateList(text, parse, key) {
+  const parts = String(text || "").split(/[；;、，,\r\n]+/).map((part) => part.trim()).filter(Boolean);
+  const candidates = parts.map(parse);
+  return candidates.every(Boolean) ? uniqueBy(candidates, key) : [];
+}
+
+/** 生产日期字段中的完整日期（按 ISO 去重，保持出现顺序）。 */
+export function findDateCandidates(text) {
+  return parseCandidateList(text, (part) => {
+    const matchedText = part.replace(/^生产日期[：:\s]*/, "");
+    const date = parseDateInput(matchedText);
+    return date ? { iso: formatIsoDate(date), matchedText } : null;
+  }, (c) => c.iso);
+}
+
+function shelfUnit(word) {
+  return /年/.test(word) ? "year" : /月/.test(word) ? "month" : "day";
+}
+
+/** 保质期字段中的完整时长（按数值和单位去重）。 */
+export function findShelfCandidates(text) {
+  return parseCandidateList(text, (part) => {
+    const m = part.match(SHELF_FIELD);
+    return m ? { value: Number(m[1]), unit: shelfUnit(m[2]), matchedText: m[1] + m[2] } : null;
+  }, (c) => c.value + "|" + c.unit);
+}
+
+/** 在标签正文提取 SC 编号原串，保留分组数字、超长数字和紧贴的后缀。 */
+export function findScCandidates(text) {
+  const found = [];
+  const codePattern = /(?<![A-Za-z0-9])SC[\s\-_:]*(\d[A-Za-z0-9]*(?:(?:[ \t\-_:]+\d|[-_:][A-Za-z]|[./+][A-Za-z0-9])[A-Za-z0-9]*)*)/gi;
+  for (const m of String(text || "").normalize("NFKC").matchAll(codePattern)) {
+    found.push("SC" + m[1].toUpperCase().replace(/[ \t\-_:]/g, ""));
+  }
+  return uniqueBy(found, (code) => code);
+}
+
+function parseScField(part) {
+  const cleaned = part
+    .normalize("NFKC")
+    .toUpperCase()
+    .replace(/^(?:食品)?生产许可证(?:编号|号)[：:\s]*/, "")
+    .replace(/[\s\-_:]/g, "");
+  const digits = cleaned.match(/^(?:SC)?(\d+)$/)?.[1];
+  // 非纯数字的 SC 候选保留整串，用户点选后仍会收到格式错误。
+  if (digits) return "SC" + digits;
+  return /^SC\d/.test(cleaned) ? cleaned : null;
+}
+
 const EXPLICIT_EXPIRY_LABEL_RE =
   /(?:保质期至|保质期到期日|保质期截止日期|保质期止|有效期至|此日期前最佳|食用截止日期|到期日期|到期日)[：:\s]*(\d{4}[-/.年]\s*\d{1,2}[-/.月]\s*\d{1,2}\s*日?|\d{8})(?!\d)/;
 
@@ -240,7 +304,7 @@ export function parseDirectExpiryInput(raw) {
       ambiguous: true,
       conflict: true,
       candidates: unique.map((u) => ({ iso: u.iso, matchedText: u.matchedText })),
-      reason: `检测到 ${unique.length} 个不同的明确到期日（${unique.map((u) => u.iso).join(" 与 ")}），请对照包装实物点击确认具体日期；确认前不输出剩余天数或过期状态。`,
+      reason: `包装上有 ${unique.length} 个不同的到期日：${unique.map((u) => u.iso).join("、")}。点选正确的一个后再计算。`,
     };
   }
   if (unique.length === 1) {
@@ -263,7 +327,7 @@ export function parseDirectExpiryInput(raw) {
       ambiguous: true,
       conflict: false,
       candidates: [],
-      reason: "检测到内容为批号或生产日期而非明确到期日，不自动猜日期；若只有生产日期，请切到「只有生产日期和保质期」推算。",
+      reason: "这是批号或生产日期，不是到期日。只有生产日期时，切到「按生产日期推算」。",
     };
   }
 
@@ -288,7 +352,7 @@ export function parseDirectExpiryInput(raw) {
     ambiguous: true,
     conflict: false,
     candidates: [],
-    reason: "未能从输入中读出明确的完整到期日，请核对原文并输入如「保质期至：2026-12-20」或「2026-12-20」。",
+    reason: "没有读到完整的到期日。请输入如「保质期至：2026-12-20」或「2026-12-20」。",
   };
 }
 
@@ -403,7 +467,7 @@ export function evaluateDirectExpiry({
     if (calcDate) {
       const diffDays = Math.abs(Math.round((expiry.getTime() - calcDate.getTime()) / msPerDay));
       if (diffDays > 2) {
-        conflictNote = `提示：包装直接标注到期日（${formatIsoDate(expiry)}）与按生产日期推算结果（${calcReference.expiryDateText}）相差 ${diffDays} 天，已优先按「包装标注」展示，请核对输入原文与实物喷码。`;
+        conflictNote = `包装标注的到期日（${formatIsoDate(expiry)}）与按生产日期推算的结果（${calcReference.expiryDateText}）相差 ${diffDays} 天，这里按包装标注计算。`;
       }
     }
   }
@@ -435,18 +499,53 @@ export function evaluateShelfLife({
   storageCondition = "",
 } = {}) {
   const rawProd = String(prodDate || "").trim();
-  const cleanedProd = rawProd.replace(/^生产日期[：:\s]*/, "").trim();
-  const start = parseDateInput(cleanedProd);
+  const prodCandidates = findDateCandidates(rawProd);
+  if (prodCandidates.length >= 2) {
+    return {
+      ok: false,
+      source: "calc",
+      sourceBadge: "推算",
+      conflict: true,
+      conflictField: "prod",
+      candidates: prodCandidates.map((c) => ({ value: c.iso, label: c.iso })),
+      rawInput: rawProd,
+      error: `有 ${prodCandidates.length} 个不同的生产日期：${prodCandidates.map((c) => c.iso).join("、")}。点选正确的一个后再推算。`,
+    };
+  }
+  const start = prodCandidates.length === 1 ? parseDateInput(prodCandidates[0].iso) : null;
   if (!start) {
     return {
       ok: false,
       source: "calc",
       sourceBadge: "推算",
       rawInput: rawProd,
-      error: "生产日期格式无法识别，请输入如 2026-06-01 或 20260601（不从普通批号猜日期）。",
+      error: "生产日期格式无法识别，请输入如 2026-06-01 或 20260601。",
     };
   }
-  const num = Number(durationValue);
+  // 保质期可以是纯数字（单位看下拉框），也可以带单位（如“9个月”）；有多个不同的值时列出候选。
+  const durationText = String(durationValue ?? "").trim();
+  const hasPlainNumber = /^\d+(?:\.\d+)?$/.test(durationText);
+  let num = hasPlainNumber ? Number(durationText) : NaN;
+  let unitInput = durationUnit;
+  if (!hasPlainNumber) {
+    const shelfCandidates = findShelfCandidates(durationText);
+    if (shelfCandidates.length >= 2) {
+      return {
+        ok: false,
+        source: "calc",
+        sourceBadge: "推算",
+        conflict: true,
+        conflictField: "shelf",
+        candidates: shelfCandidates.map((c) => ({ value: `${c.value}|${c.unit}`, label: c.matchedText })),
+        rawInput: durationText,
+        error: `有 ${shelfCandidates.length} 个不同的保质期：${shelfCandidates.map((c) => c.matchedText).join("、")}。点选正确的一个后再推算。`,
+      };
+    }
+    if (shelfCandidates.length === 1) {
+      num = shelfCandidates[0].value;
+      unitInput = shelfCandidates[0].unit;
+    }
+  }
   if (!Number.isFinite(num) || num <= 0 || num > 3650) {
     return {
       ok: false,
@@ -456,7 +555,7 @@ export function evaluateShelfLife({
       error: "请输入有效的保质期数值（需大于 0）。",
     };
   }
-  const unit = ["day", "month", "year"].includes(durationUnit) ? durationUnit : "day";
+  const unit = ["day", "month", "year"].includes(unitInput) ? unitInput : "day";
   const expiry = addShelfDuration(start, Math.round(num), unit);
   const inclusiveExpiry = new Date(expiry.getFullYear(), expiry.getMonth(), expiry.getDate() - 1);
 
@@ -487,13 +586,13 @@ export function evaluateShelfLife({
     status = "warn";
     badge = "今日到期（推算边界）";
     headline = "今天处于推算到期日边界，请核实包装实物标注";
-    boundaryNote = "起算口径差异（含生产当日或次日起算）可能相差 1 天，请务必核实包装原标注。";
+    boundaryNote = "从生产当日起算与从次日起算相差 1 天。";
   } else if (daysLeft <= nearThreshold) {
     status = "warn";
     badge = "临近保质期";
     headline = `按推算仅剩 ${daysLeft} 天到期（临期参考线：${nearThreshold} 天内）`;
     if (daysLeft <= 2) {
-      boundaryNote = "非常靠近起算边界（含当日/次日起算可能差 1 天），请以包装实物标注为准。";
+      boundaryNote = "临近起算边界：从生产当日起算与从次日起算相差 1 天。";
     }
   }
 
@@ -527,11 +626,18 @@ export function evaluateShelfLife({
 // SC 编号本地解读（严格按 GB/T 17710 MOD 11,10 校验末位）
 export function decodeScCode(rawCode) {
   const rawInput = String(rawCode || "").trim();
-  const cleaned = rawInput
-    .normalize("NFKC")
-    .toUpperCase()
-    .replace(/[\s\-_：:]/g, "");
-  if (!cleaned) {
+  const scCandidates = parseCandidateList(rawInput, parseScField, (code) => code);
+  if (scCandidates.length >= 2) {
+    return {
+      ok: false,
+      status: "conflict",
+      conflict: true,
+      candidates: scCandidates,
+      error: `有 ${scCandidates.length} 个不同的 SC 编号：${scCandidates.join("、")}。点选正确的一个后再解读。`,
+      rawInput,
+    };
+  }
+  if (!rawInput) {
     return {
       ok: false,
       status: "format_error",
@@ -540,15 +646,12 @@ export function decodeScCode(rawCode) {
     };
   }
 
-  let digits = cleaned;
-  if (digits.startsWith("SC")) {
-    digits = digits.slice(2);
-  }
+  const digits = scCandidates[0]?.slice(2) ?? "";
   if (!/^\d{14}$/.test(digits)) {
     return {
       ok: false,
       status: "format_error",
-      error: `格式错误：当前包含 ${digits.length} 位数字；规范 SC 编号应为“SC + 14 位数字”（共 16 位），请对照包装核对是否多输或漏输。`,
+      error: "格式错误：请对照包装核对，填写 SC 加 14 位数字。",
       rawInput,
     };
   }
@@ -613,7 +716,7 @@ export function decodeScCode(rawCode) {
     hasWarning: warnings.length > 0,
     warnings,
     localScopeNotice:
-      "仅在本地完成编号结构与 GB/T 17710 MOD 11,10 校验，不能证明该证当前有效或与实物一致；请通过「到官方查许可证」核对获证企业、生产地址与有效期。",
+      "仅在本地完成编号结构与校验码检查（GB/T 17710 MOD 11,10）。获证企业、生产地址与有效期到「官方查许可证」核对。",
     ruleRefUrl: SC_RULE_REF_URL,
     officialQueryUrl: SC_OFFICIAL_QUERY_URL,
   };
@@ -656,7 +759,7 @@ export function buildInspectionGuide({
   ];
 
   const checklist = [
-    "本工具仅在本地整理核对字段并生成检索词，不会替你向官方系统提交查询；实际抽检结果需前往官方抽检页面核对。",
+    "这里在本机整理核对字段、生成检索词；抽检结果到官方抽检页面查询。",
     "委托代工食品通常同时印有“委托方”与“受托生产企业”，查抽检与许可证均以实际生产企业（受托方）为准。",
     "在官方抽检结果页中，将通报的「品名、规格、生产日期、生产批号」与上方清单逐项比对，确认是否命中同一批次。",
   ];
@@ -680,7 +783,7 @@ export function buildInspectionGuide({
 // 从当前标签/已核对 OCR 文本提取包装核验字段（不从普通批号猜日期）
 export function extractPackMetaFromText(rawText) {
   const text = String(rawText || "");
-  const scMatch = text.match(/SC\s*[-]?\s*(\d{14})/i);
+  const scCandidates = findScCandidates(text);
 
   // 明确到期日（全局扫描，保留多个不同到期日冲突原文，绝不静默丢弃后者）
   const { unique: expiryUnique, allMatched: expiryAll } = extractAllExplicitExpiries(text);
@@ -691,20 +794,28 @@ export function extractPackMetaFromText(rawText) {
   const expiryDate = expiryConflict ? "" : expiryUnique[0]?.iso || "";
   const expiryCandidates = expiryUnique.map((u) => ({ iso: u.iso, matchedText: u.matchedText }));
 
-  // 明确生产日期（不从批号猜，且要求完整边界不截断超长数字）
-  const prodMatch = text.match(/生产日期[：:\s]*(\d{4}[-/.年]\s*\d{1,2}[-/.月]\s*\d{1,2}\s*日?|\d{8})(?!\d)/);
-  const prodDate = prodMatch ? prodMatch[1].trim() : "";
+  // 生产日期：每处“生产日期”后的完整日期都保留（不从批号取，不截断超长数字）
+  const prodCandidates = uniqueBy(
+    [...text.matchAll(new RegExp(`生产日期[：:\\s]*(${DATE_TOKEN})(?![A-Za-z0-9日]|[-/.]\\d)`, "g"))]
+      .map((m) => ({ date: parseDateInput(m[1]), matchedText: m[1].trim() }))
+      .filter((c) => c.date)
+      .map((c) => ({ iso: formatIsoDate(c.date), matchedText: c.matchedText })),
+    (c) => c.iso,
+  );
+  const prodDate = prodCandidates.map((c) => c.matchedText).join("；");
 
-  // 保质期
-  const shelfMatch = text.match(/保质期[：:\s]*(\d+)\s*(天|日|个月|月|年)/);
-  let durationValue = "";
-  let durationUnit = "day";
-  if (shelfMatch) {
-    durationValue = shelfMatch[1];
-    if (/年/.test(shelfMatch[2])) durationUnit = "year";
-    else if (/月/.test(shelfMatch[2])) durationUnit = "month";
-    else durationUnit = "day";
-  }
+  // 保质期：每处“保质期”后的时长都保留
+  const shelfCandidates = uniqueBy(
+    [...text.matchAll(new RegExp(`保质期[：:\\s]*${DURATION_TOKEN}`, "g"))].map((m) => ({
+      value: Number(m[1]),
+      unit: shelfUnit(m[2]),
+      matchedText: `${m[1]}${m[2]}`,
+    })),
+    (c) => `${c.value}|${c.unit}`,
+  );
+  const durationValue =
+    shelfCandidates.length === 1 ? String(shelfCandidates[0].value) : shelfCandidates.map((c) => c.matchedText).join("；");
+  const durationUnit = shelfCandidates.length === 1 ? shelfCandidates[0].unit : "day";
 
   // 生产批号（独立于生产日期，支持 LOT-A260701 等）
   const batchMatch = text.match(/(?:生产批号|产品批号|批号|批次号)[：:\s]*([A-Za-z0-9._\-/]+)/i);
@@ -729,14 +840,20 @@ export function extractPackMetaFromText(rawText) {
   const storageCondition = storageMatch ? storageMatch[1].trim() : "";
 
   return {
-    scCode: scMatch ? `SC${scMatch[1]}` : "",
+    scCode: scCandidates.join("；"),
+    scCandidates,
+    scConflict: scCandidates.length >= 2,
     expiryDate,
     expiryRaw,
     expiryConflict,
     expiryCandidates,
     prodDate,
+    prodCandidates,
+    prodConflict: prodCandidates.length >= 2,
     durationValue,
     durationUnit,
+    shelfCandidates,
+    shelfConflict: shelfCandidates.length >= 2,
     batchNo,
     spec,
     brandOrProduct,

@@ -21,8 +21,10 @@ import {
   swapBoard,
   ticketIsCurrent,
 } from "../src/shian/food-session.js";
-import { buildGoalInsights } from "../src/shian/insights.js";
+import { buildGoalInsights, getPortionConfig, resolveNetContent } from "../src/shian/insights.js";
 import { compareMeasurements, parseNutrientMeasurement } from "../src/shian/nutrition-math.js";
+import { decodeScCode, evaluateShelfLife, extractPackMetaFromText } from "../src/shian/packcheck.js";
+import { createOcrQueue, OcrCancelledError, OcrTimeoutError } from "../src/shian/ocr-queue.js";
 import { buildPortionReportSection, buildReportText } from "../src/shian/report.js";
 
 const COLA =
@@ -107,7 +109,7 @@ test("I3. A/B 并发识别：换图、交换、清空时，识别结果只回到
 
 test("I4. 交换移动整款食品；替换或清空只释放自己创建的图片地址", () => {
   const board = createBoard();
-  board.a = createFood({ origin: "photo", draft: COLA, userNet: 330, photo: { url: "blob:a", label: "a.jpg", owned: true } });
+  board.a = createFood({ origin: "photo", draft: COLA, userNet: { value: 330, unit: "mL" }, photo: { url: "blob:a", label: "a.jpg", owned: true } });
   confirm(board.a);
   board.b = createFood({ origin: "workbench", draft: YOGURT, photo: { url: "data:image/jpeg;base64,x", label: "b", owned: false } });
   const a = board.a;
@@ -115,7 +117,7 @@ test("I4. 交换移动整款食品；替换或清空只释放自己创建的图�
   swapBoard(board);
   assert.equal(board.a, b);
   assert.equal(board.b, a);
-  assert.equal(board.b.userNet, 330);
+  assert.deepEqual(board.b.userNet, { value: 330, unit: "mL", source: "user" });
   assert.equal(board.b.photo.url, "blob:a");
   assert.equal(board.b.confirmed.name, "无糖碳酸可乐饮料");
 
@@ -180,10 +182,11 @@ test("I8. 识别文字合并与手填净含量", () => {
   assert.equal(mergeRecognizedText("", "钠 12毫克", "append"), "钠 12毫克");
   assert.equal(mergeRecognizedText("旧文字", "新文字", "new"), "新文字");
   const food = createFood();
-  assert.equal(setUserNet(food, "330"), 330);
-  assert.equal(setUserNet(food, ""), null);
-  assert.equal(setUserNet(food, "-1"), null);
-  assert.equal(setUserNet(food, "abc"), null);
+  assert.deepEqual(setUserNet(food, "330", "mL"), { value: 330, unit: "mL", source: "user" });
+  assert.equal(setUserNet(food, "330", ""), null, "没有单位不保存");
+  assert.equal(setUserNet(food, "", "mL"), null);
+  assert.equal(setUserNet(food, "-1", "mL"), null);
+  assert.equal(setUserNet(food, "abc", "g"), null);
 });
 
 test("I9. 导出 TXT 写入食品名、页面当前口径与未确认提示；旧调用格式不变", () => {
@@ -287,4 +290,147 @@ test("I14. 手动改过补拍那段文字后重新识别：整段换成新结果
   applyRecognizedText(food, second, "生产日期：2026-11-20");
   assert.equal(food.draft, `${COLA}
 生产日期：2026-11-20`);
+});
+
+test("I15. 手填净含量带单位：只按同单位的营养表换算，单位不同写明原因", () => {
+  const perMl = "产品名称：测试饮料\n营养成分表（每100毫升）：能量 10千焦，钠 20毫克。";
+  const perG = "产品名称：测试饼干\n营养成分表（每100克）：能量 1800千焦，钠 400毫克。";
+  const perServing = "产品名称：测试冲剂\n营养成分表（每份）：能量 300千焦，钠 80毫克。";
+
+  // 先按克填 250，营养表改成每 100 毫升后，原值不会被当成 250 毫升。
+  const grams = { value: 250, unit: "g", source: "user" };
+  const mismatch = resolveNetContent(perMl, "mL", grams);
+  assert.equal(mismatch.confirmedNet, null);
+  assert.equal(mismatch.userMismatch, true);
+  assert.match(mismatch.mismatchNote, /250 g/);
+  const cfg = getPortionConfig(analyzeLabel(perMl, "text"), perMl, { userNetContent: grams });
+  assert.equal(cfg.confirmedNet, null);
+  assert.equal(cfg.netUnitMismatch, true);
+
+  assert.equal(resolveNetContent(perG, "g", grams).confirmedNet, 250);
+  assert.equal(resolveNetContent(perMl, "mL", { value: 330, unit: "mL" }).netSource, "user");
+  // 按份标示且没有每份重量：手填的克数不参与换算。
+  const serving = resolveNetContent(perServing, "", grams);
+  assert.equal(serving.confirmedNet, null);
+  assert.match(serving.mismatchNote, /每份/);
+  // 旧调用直接传数字时按营养表单位理解。
+  assert.equal(resolveNetContent(perMl, "mL", 330).confirmedNet, 330);
+});
+
+test("I16. 同一营养项出现两个不同数值：标为冲突，换算结果不随行序变化", () => {
+  const rowsA = "产品名称：测试饮料\n营养成分表（每100毫升）：能量 10千焦，钠 20毫克，糖 1克，钠 200毫克";
+  const rowsB = "产品名称：测试饮料\n营养成分表（每100毫升）：能量 10千焦，钠 200毫克，糖 1克，钠 20毫克";
+  for (const text of [rowsA, rowsB]) {
+    const analysis = analyzeLabel(text, "text");
+    const table = analysis.nutrition.tables[0];
+    const info = buildGoalInsights(analysis, { goal: "low-sodium", rawText: text, portionAmount: 250 });
+    const sodium = info.metrics.find((m) => m.label === "钠");
+    assert.ok(table.conflictedItems.includes("钠"));
+    assert.ok(table.consistencyWarnings.some((w) => w.includes("钠") && w.includes("20毫克") && w.includes("200毫克")));
+    assert.equal(sodium.intake, "待核对");
+    assert.equal(sodium.conflicted, true);
+    assert.match(info.headline, /待核对/);
+  }
+  // 同一个数值重复出现不算冲突。
+  const dup = analyzeLabel("营养成分表（每100毫升）：钠 20毫克，钠 20毫克", "text");
+  assert.equal(dup.nutrition.tables[0].conflictedItems.includes("钠"), false);
+
+  const fats = analyzeLabel("营养成分表（每100克）：脂肪 1克，饱和脂肪 3克，反式脂肪 2克", "text");
+  assert.deepEqual(fats.nutrition.tables[0].conflictedItems, ["脂肪", "饱和脂肪", "反式脂肪"]);
+});
+
+test("I17. 包装核验预填保留全部候选：冲突时不自动计算，SC 不截断", () => {
+  const today = new Date(2026, 11, 9);
+  const first = "生产日期：2026-06-01\n保质期：180天\n生产日期：2026-11-20\n保质期：9个月";
+  const swapped = "生产日期：2026-11-20\n保质期：9个月\n生产日期：2026-06-01\n保质期：180天";
+  for (const text of [first, swapped]) {
+    const meta = extractPackMetaFromText(text);
+    assert.equal(meta.prodConflict, true);
+    assert.equal(meta.shelfConflict, true);
+    const res = evaluateShelfLife({ prodDate: meta.prodDate, durationValue: meta.durationValue, durationUnit: meta.durationUnit, today });
+    assert.equal(res.ok, false);
+    assert.equal(res.conflict, true);
+    assert.equal(res.daysLeft, undefined);
+    assert.deepEqual(res.candidates.map((c) => c.value).sort(), ["2026-06-01", "2026-11-20"]);
+  }
+  // 选定生产日期后，保质期仍有两种时继续列出候选；带单位的保质期可以直接计算。
+  const shelf = evaluateShelfLife({ prodDate: "2026-11-20", durationValue: "180天；9个月", today });
+  assert.equal(shelf.conflictField, "shelf");
+  const picked = evaluateShelfLife({ prodDate: "2026-11-20", durationValue: "9个月", today });
+  assert.equal(picked.ok, true);
+  assert.equal(picked.expiryDateText, "2027-08-20");
+
+  for (const prodDate of ["LOT-20261209", "批号：2026-12-09", "2026-11-20；LOT-20261209"]) {
+    assert.equal(evaluateShelfLife({ prodDate, durationValue: "30天", today }).ok, false);
+  }
+  for (const durationValue of ["-3天", "0x10", "180天；不详"]) {
+    assert.equal(evaluateShelfLife({ prodDate: "2026-11-20", durationValue, today }).ok, false);
+  }
+  const decimal = evaluateShelfLife({ prodDate: "2026-11-20", durationValue: "1.5个月", today });
+  assert.equal(decimal.expiryDateText, "2027-01-20");
+
+  // 15 位数字不再截成能通过校验的 14 位编号。
+  const long = extractPackMetaFromText("食品生产许可证编号：SC106330106001255");
+  assert.equal(long.scCode, "SC106330106001255");
+  assert.equal(decodeScCode(long.scCode).status, "format_error");
+  const two = extractPackMetaFromText("SC10633010600125\nSC10831011500453");
+  assert.equal(two.scConflict, true);
+  assert.equal(decodeScCode(two.scCode).status, "conflict");
+  assert.equal(decodeScCode("食品生产许可证编号：SC10633010600125").ok, true);
+  assert.equal(decodeScCode("SC106330 10600125；SC10633010600125").ok, true);
+  for (const code of ["SC10633010600125A", "SC10633010600125 9", "SC10633010600125-A"]) {
+    assert.equal(decodeScCode(code).status, "format_error");
+    const prefill = extractPackMetaFromText("食品生产许可证编号：" + code);
+    assert.equal(decodeScCode(prefill.scCode).status, "format_error");
+  }
+});
+
+test("I18. 识图队列：作废立即中止并让出队列，卡住或超时会重置引擎", async () => {
+  const resets = [];
+  const queue = createOcrQueue({ pollMs: 10, graceMs: 60, defaultTimeoutMs: 1000, onReset: (reason) => resets.push(reason.name) });
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // 1. 按顺序执行。
+  const order = [];
+  await Promise.all([
+    queue.run(async () => { await wait(20); order.push(1); }),
+    queue.run(async () => { order.push(2); }),
+  ]);
+  assert.deepEqual(order, [1, 2]);
+
+  // 2. 运行中作废：任务响应取消信号，很快停下，不重置引擎；后面的任务马上开始。
+  let cancelled = false;
+  const started = Date.now();
+  const first = queue.run(
+    (signal) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+    { isCancelled: () => cancelled },
+  );
+  const second = queue.run(async () => "next");
+  setTimeout(() => { cancelled = true; }, 30);
+  await assert.rejects(first, (error) => error instanceof OcrCancelledError);
+  assert.equal(await second, "next");
+  assert.ok(Date.now() - started < 500);
+  assert.deepEqual(resets, []);
+
+  // 3. 任务不理会取消信号（例如下载卡住）：宽限期后重置引擎并让出队列。
+  let cancel3 = false;
+  const hung = queue.run(() => new Promise(() => {}), { isCancelled: () => cancel3 });
+  const afterHung = queue.run(async () => "recovered");
+  setTimeout(() => { cancel3 = true; }, 20);
+  await assert.rejects(hung, (error) => error instanceof OcrCancelledError);
+  assert.equal(await afterHung, "recovered");
+  assert.deepEqual(resets, ["OcrCancelledError"]);
+
+  // 4. 超时：报超时并重置引擎，后面的任务照常执行。
+  const slow = queue.run(() => new Promise(() => {}), { timeoutMs: 40 });
+  const afterSlow = queue.run(async () => "fine");
+  await assert.rejects(slow, (error) => error instanceof OcrTimeoutError);
+  assert.equal(await afterSlow, "fine");
+  assert.deepEqual(resets, ["OcrCancelledError", "OcrTimeoutError"]);
+
+  // 5. 排队时已经作废：不执行。
+  let ran = false;
+  await assert.rejects(queue.run(async () => { ran = true; }, { isCancelled: () => true }), OcrCancelledError);
+  assert.equal(ran, false);
+  assert.equal(queue.pending(), 0);
 });

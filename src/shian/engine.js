@@ -763,7 +763,7 @@ const NUTRITION_END_RE =
 const HEADER_BENCH_RE = /^(?:营养成分表|营养成分)\s*[（(]((?:[^（）()]|[（(][^（）()]*[）)])+)[）)]/;
 const BENCH_RE =
   /(每\s*(?:份(?:\s*\d+(?:\.\d+)?\s*(?:克|g|毫升|ml|mL))?|\d+(?:\.\d+)?\s*(?:克|g|毫升|ml|mL|千克|kg|升|L))(?:\s*[（(](?:[^（）()]|[（(][^（）()]*[）)])+[）)])?(?:\s*[，,]\s*(?:\d+\s*[包袋瓶盒片粒听罐]|按[^。\n；;：:]+))?)/i;
-const UNKNOWN_BENCHMARK = "未识别到计量基准，请以包装表头为准";
+const UNKNOWN_BENCHMARK = "未识别到计量基准，请对照包装表头";
 
 const NUTRIENT_NAMES = [
   "能量", "蛋白质", "脂肪",
@@ -963,7 +963,7 @@ function allergenNotes(rule, text) {
 }
 
 const DISCLAIMER =
-  "以上内容是食品标签科普，依据你提供的文字或照片识别结果整理，不构成合规判定、官方检测结论或医疗与饮食建议。配料与限量请以包装实物和 GB 2760-2024、GB 7718 原文为准。";
+  "以上内容依据你提供的标签文字或照片识别结果整理，用于食品标签科普。";
 
 const SINGLE_INS_CODE = "(?:(?:INS\\s*)?\\d+[a-zA-Z]?|E\\d{3}[a-zA-Z]?)";
 const INS_CODE_RE = new RegExp(`^${SINGLE_INS_CODE}(?:\\s*[/／]\\s*${SINGLE_INS_CODE})*$`, "i");

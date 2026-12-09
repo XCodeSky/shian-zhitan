@@ -121,6 +121,37 @@
   transform: translateX(3px);
 }
 
+/* 三维档案入口的状态（载入中、载入失败），工作台与对比页共用 */
+.sw-archive-status {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sz-ink-2);
+  text-align: right;
+  animation: sz-fade-in var(--sz-mid) var(--sz-ease);
+}
+
+.sw-archive-status[data-tone="loading"]::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--sz-accent);
+  vertical-align: 1px;
+  animation: sz-pulse 1.2s ease-in-out infinite;
+}
+
+.sw-archive-status[data-tone="failed"] {
+  font-weight: 600;
+  color: var(--sz-danger);
+}
+
+.sw-nav-btn[aria-busy="true"] {
+  cursor: progress;
+}
+
 /* 按钮 ------------------------------------------------------------------- */
 
 .sw-btn {
@@ -1874,6 +1905,12 @@
 
 .pc-card.is-danger {
   border-left-color: var(--sz-danger);
+}
+
+.pc-candidates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .pc-card-head {

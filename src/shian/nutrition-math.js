@@ -252,7 +252,7 @@ export function compareMeasurements(a, b, prefer = "lower") {
         comparable: false,
         winner: null,
         diff: null,
-        diffText: "均标示 0（修约界限值，不强排）",
+        diffText: "均标示 0",
       };
     }
     return {
@@ -260,7 +260,7 @@ export function compareMeasurements(a, b, prefer = "lower") {
       comparable: false,
       winner: null,
       diff: null,
-      diffText: "含“标示 0”（修约界限值，仅展示标签值，不强排）",
+      diffText: "含“标示 0”，按标签值列出",
     };
   }
 
@@ -302,28 +302,44 @@ export function compareMeasurements(a, b, prefer = "lower") {
     comparable: false,
     winner: null,
     diff: null,
-    diffText: "区间重叠，不强排高低",
+    diffText: "区间重叠，视为相近",
   };
 }
 
-// 营养表行间逻辑矛盾检查（如糖 50g 但总碳水化合物 2g；饱和脂肪/反式脂肪 > 总脂肪）
+// 营养表的冲突检查，单品、对比和导出共用这一份判定：
+// 1. 同一营养项出现两个及以上不同的数值（如钠 20mg 与 200mg）：整项标为冲突，下游不取其中任何一个来换算或定级；
+// 2. 行间逻辑矛盾（糖高于总碳水化合物；饱和脂肪、反式脂肪高于总脂肪）。
+function sameMeasurement(a, b) {
+  return a.canonicalUnit === b.canonicalUnit && a.canonicalAmount === b.canonicalAmount && (a.comparator || "") === (b.comparator || "");
+}
+
 export function validateNutritionConsistency(rows) {
-  const byName = new Map();
+  const valuesByName = new Map();
   for (const row of rows || []) {
     const m = parseNutrientMeasurement(row.item, row.value);
-    if (m.canonicalAmount !== null && !byName.has(m.item)) {
-      byName.set(m.item, m);
-    }
+    if (m.canonicalAmount === null) continue;
+    if (!valuesByName.has(m.item)) valuesByName.set(m.item, []);
+    const list = valuesByName.get(m.item);
+    if (!list.some((other) => sameMeasurement(other, m))) list.push(m);
   }
 
   const warnings = [];
   const conflictedItems = new Set();
+  for (const [item, list] of valuesByName) {
+    if (list.length < 2) continue;
+    warnings.push(`营养表里「${item}」有 ${list.length} 个不同的数值：${list.map((m) => m.rawValue).join("、")}。请对照包装保留正确的一个，再重新解读。`);
+    conflictedItems.add(item);
+  }
+
+  // 行间矛盾按每项的第一个数值比较；已经因多个数值标为冲突的项不再重复提示。
+  const byName = new Map([...valuesByName].map(([item, list]) => [item, list[0]]));
+  const conflictingValues = new Set(conflictedItems);
 
   const sugar = byName.get("糖") || byName.get("添加糖");
   const carb = byName.get("碳水化合物");
-  if (sugar && carb && !sugar.comparator && sugar.canonicalAmount > carb.max + 0.5) {
+  if (sugar && carb && !conflictingValues.has(sugar.item) && !conflictingValues.has("碳水化合物") && !sugar.comparator && sugar.canonicalAmount > carb.max + 0.5) {
     warnings.push(
-      `营养表数值存在明显矛盾：${sugar.item}（${sugar.rawValue}）高于总碳水化合物（${carb.rawValue}），请核对包装原文或 OCR 识别结果，暂不据该数值定级或排行。`
+      `营养表数值矛盾：${sugar.item}（${sugar.rawValue}）高于总碳水化合物（${carb.rawValue}）。请对照包装核对后重新解读。`
     );
     conflictedItems.add("糖");
     conflictedItems.add("添加糖");
@@ -332,18 +348,18 @@ export function validateNutritionConsistency(rows) {
 
   const fat = byName.get("脂肪");
   const satFat = byName.get("饱和脂肪") || byName.get("饱和脂肪酸") || byName.get("饱和脂肪（酸）") || byName.get("饱和脂肪(酸)");
-  if (satFat && fat && !satFat.comparator && satFat.canonicalAmount > fat.max + 0.5) {
+  if (satFat && fat && !conflictingValues.has("脂肪") && !conflictingValues.has(satFat.item) && !satFat.comparator && satFat.canonicalAmount > fat.max + 0.5) {
     warnings.push(
-      `营养表数值存在明显矛盾：饱和脂肪（${satFat.rawValue}）高于总脂肪（${fat.rawValue}），请核对包装原文，暂不据该数值定级或排行。`
+      `营养表数值矛盾：饱和脂肪（${satFat.rawValue}）高于总脂肪（${fat.rawValue}）。请对照包装核对后重新解读。`
     );
     conflictedItems.add("脂肪");
     conflictedItems.add(satFat.item);
   }
 
   const transFat = byName.get("反式脂肪") || byName.get("反式脂肪酸") || byName.get("反式脂肪（酸）") || byName.get("反式脂肪(酸)");
-  if (transFat && fat && !transFat.comparator && transFat.canonicalAmount > fat.max + 0.5) {
+  if (transFat && fat && !conflictingValues.has("脂肪") && !conflictingValues.has(transFat.item) && !transFat.comparator && transFat.canonicalAmount > fat.max + 0.5) {
     warnings.push(
-      `营养表数值存在明显矛盾：反式脂肪（${transFat.rawValue}）高于总脂肪（${fat.rawValue}），请核对包装原文，暂不据该数值定级或排行。`
+      `营养表数值矛盾：反式脂肪（${transFat.rawValue}）高于总脂肪（${fat.rawValue}）。请对照包装核对后重新解读。`
     );
     conflictedItems.add("脂肪");
     conflictedItems.add(transFat.item);

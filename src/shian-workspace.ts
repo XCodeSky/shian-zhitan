@@ -23,13 +23,14 @@ import {
   type ConfirmedFood,
   type Food,
   type FoodStage,
+  type NetContent,
   type PackSource,
 } from "./shian/food-session.js";
-import { buildGoalInsights } from "./shian/insights.js";
+import { buildGoalInsights, netUnitFor } from "./shian/insights.js";
 import { parseNutrientMeasurement } from "./shian/nutrition-math.js";
 import { decodeOcrImage, pendingOcrJobs, runBrowserOcr } from "./shian/ocr.js";
 import { createPhotoPreview } from "./shian/photo.js";
-import { escapeHtml, renderAnalysis, renderGoalBar, renderInsights, renderSummaryList } from "./shian/render.js";
+import { escapeHtml, renderAnalysis, renderInsights, renderSummaryList, syncGoalBar } from "./shian/render.js";
 import { buildPortionReportSection, buildReportText, sourceDescription } from "./shian/report.js";
 import { SurfaceTransition } from "./ui-transitions";
 
@@ -101,7 +102,7 @@ function buildQuickBadgesHtml(analysis: any): string {
     badges.push({ tone: "warn", text: `八类外提示：${otherDeclared.map((x: any) => x.name).join("、")}` });
   }
   if (!confirmed.length && !possible.length && !uncertain.length && !otherDeclared.length) {
-    badges.push({ tone: "neutral", text: "未识别到过敏原提示（不能据此判断不含）" });
+    badges.push({ tone: "neutral", text: "未识别到过敏原提示" });
   }
 
   // 2. 糖 / 钠 / 蛋白 3 秒营养亮点与警示（先统一量纲，跳过无克重每份与数值矛盾项）
@@ -160,7 +161,7 @@ export type FoodSnapshot = {
   text: string;
   analysis: any;
   mode: "text" | "ocr";
-  userNet: number | null;
+  userNet: NetContent | null;
   photo: { url: string; label: string } | null;
 };
 
@@ -218,6 +219,25 @@ function loadSampleImage() {
     image.onerror = () => reject(new Error("示例照片没有载入。"));
     image.src = `${import.meta.env.BASE_URL}images/sample-package.png`;
   });
+}
+
+/** 记下容器里获得焦点的控件（按份量按钮、输入框、折叠标题等），重绘后据此找回同一个控件。 */
+function focusKeyWithin(container: HTMLElement): string | null {
+  const active = document.activeElement as HTMLElement | null;
+  if (!active || !container.contains(active)) return null;
+  if (active.dataset.portion) return `[data-portion="${active.dataset.portion}"]`;
+  if (active.id) return `#${active.id}`;
+  if (active.dataset.action) return `[data-action="${active.dataset.action}"]`;
+  if (active.matches("summary")) return "details.metric-notes > summary";
+  return null;
+}
+
+function restoreFocusWithin(container: HTMLElement, key: string | null) {
+  if (!key) return;
+  const target =
+    container.querySelector<HTMLElement>(key) ??
+    (key.startsWith("[data-portion") ? container.querySelector<HTMLElement>(".portion-chip.is-active") : null);
+  target?.focus({ preventScroll: true });
 }
 
 /** 补拍要求当前食品已有文字或报告；第一张照片还没识别时不能补拍。 */
@@ -314,6 +334,8 @@ export class ShianWorkspace {
   private savedScroll = 0;
   private returnFocus: HTMLElement | null = null;
   private flowKey = "";
+  // “这些数值怎么看”是否展开：结论卡片重绘（换关注点、改份量）后保持用户的选择。
+  private notesOpen = false;
   // 自上次确认以来的补拍：每张补拍照片载入前压入一个恢复点，确认后清空。
   private appendStack: RestorePoint[] = [];
   private preview: ReturnType<typeof createPhotoPreview>;
@@ -342,6 +364,11 @@ export class ShianWorkspace {
     return this.visible;
   }
 
+  /** 淡入淡出的状态：opening / open / closing / closed。 */
+  get transitionState() {
+    return this.transition.state;
+  }
+
   show(reduced = false) {
     this.visible = true;
     this.transition.show(reduced);
@@ -357,6 +384,15 @@ export class ShianWorkspace {
     if (this.visible) this.savedScroll = this.root.scrollTop;
     this.visible = false;
     this.transition.hide(reduced, onDone);
+  }
+
+  /** 三维档案入口的状态：载入中，或载入失败的原因（再点一次“三维档案”重试）；空文字时隐藏。 */
+  setArchiveStatus(text: string, tone: "" | "loading" | "failed") {
+    const status = this.q("sw-archiveStatus");
+    status.textContent = text;
+    status.dataset.tone = tone;
+    status.hidden = !text;
+    this.root.querySelector('[data-sw-nav="archive"]')?.setAttribute("aria-busy", String(tone === "loading"));
   }
 
   /** 三维档案「去工作台解读」带入的教学样本：作为新食品直接解读。 */
@@ -403,6 +439,7 @@ export class ShianWorkspace {
             <button class="sw-nav-btn sw-nav-exit" type="button" data-sw-nav="archive">三维档案<span aria-hidden="true">→</span></button>
           </nav>
         </header>
+        <p class="sw-archive-status" id="sw-archiveStatus" role="status" hidden></p>
 
         <div class="sw-intro">
           <h1 id="sw-title" tabindex="-1">拍照识图与配料表解读</h1>
@@ -473,7 +510,7 @@ export class ShianWorkspace {
 
         <section class="sw-result" id="sw-labelResult" aria-label="解读结果">
           <header class="sw-result-head">
-            <h2 class="sw-result-food" id="sw-resultFood"></h2>
+            <h2 class="sw-result-food" id="sw-resultFood" tabindex="-1"></h2>
             <p class="sw-result-source" id="sw-resultSource"></p>
           </header>
           <p class="sw-stale-banner" id="sw-staleBanner" role="status" hidden></p>
@@ -534,6 +571,15 @@ export class ShianWorkspace {
       }
     });
 
+    // toggle 事件不冒泡，在捕获阶段记下展开状态。
+    resultElements.insightPanel.addEventListener(
+      "toggle",
+      (event) => {
+        const details = event.target as HTMLDetailsElement;
+        if (details.classList?.contains("metric-notes")) this.notesOpen = details.open;
+      },
+      true,
+    );
     resultElements.goalBar.addEventListener("click", (event) => {
       const button = (event.target as Element).closest<HTMLElement>("[data-goal]");
       if (!button || !this.food.confirmed) return;
@@ -568,12 +614,12 @@ export class ShianWorkspace {
         const raw = input.value.trim();
         const value = Number(raw);
         if (!raw || (Number.isFinite(value) && value > 0)) {
-          this.portionAmount = setUserNet(this.food, raw);
-          this.refreshInsights();
-        } else {
-          // 输入无效时保留原来的净含量，页面和导出保持一致。
-          input.value = this.food.userNet === null ? "" : String(this.food.userNet);
+          // 按输入框旁显示的营养表单位保存；之后营养表单位变了，旧数值不会被当成新单位换算。
+          const net = setUserNet(this.food, raw, netUnitFor(this.food.confirmed.analysis));
+          this.portionAmount = net?.value ?? null;
         }
+        // 输入无效时保留原来的净含量：重绘后输入框回到实际采用的数值，页面和导出保持一致。
+        this.refreshInsights();
       }
     });
   }
@@ -651,7 +697,7 @@ export class ShianWorkspace {
 
   private async loadPhoto(source: () => Promise<any>, label: string, requested: "new" | "append") {
     const mode = requested === "append" && canAppend(this.food) ? "append" : "new";
-    this.notice = this.food.photoState === "recognizing" ? "上一张照片的识别结果不会写入。" : "";
+    this.notice = this.food.photoState === "recognizing" ? "已停止上一张照片的识别。" : "";
     if (mode === "new") this.beginFood({ origin: "photo" });
     else this.appendStack.push(this.captureRestorePoint());
     const food = this.food;
@@ -798,7 +844,7 @@ export class ShianWorkspace {
   }
 
   /**
-   * 不再等这张照片，改在文本框里输入。正在运行的识别无法中途停下，结果回来时会被忽略；还在排队的直接跳过。
+   * 不再等这张照片，改在文本框里输入。正在运行的识别在下一步检查时停下（见 ocr-queue.js），还在排队的直接跳过。
    * 补拍照片直接放弃并恢复上一张；新食品的照片若已载入，保留作参照。
    */
   private useTextInstead() {
@@ -807,7 +853,7 @@ export class ShianWorkspace {
     if (food.photoMode === "append" && (food.photoState === "loading" || wasRecognizing)) {
       const point = this.appendStack.pop();
       if (point) this.restorePhoto(point);
-      this.notice = wasRecognizing ? "这张补拍照片的识别结果不会写入。" : "";
+      this.notice = wasRecognizing ? "已停止这张补拍照片的识别。" : "";
     } else if (food.photoState === "loading") {
       food.task = null;
       food.photo = null;
@@ -818,7 +864,7 @@ export class ShianWorkspace {
       food.task = null;
       food.photoState = "ready";
       this.preview.setEnabled(true);
-      this.notice = "这次识别的结果不会写入。";
+      this.notice = "已停止这次识别。";
     }
     this.sync();
     this.focusText();
@@ -868,8 +914,10 @@ export class ShianWorkspace {
     if (pendingAppend) food.appendBase = food.draft.trim();
     this.notice = "";
     this.previous = null;
+    const focusResult = this.els.flowActions.contains(document.activeElement);
     this.renderReport();
     this.sync();
+    if (focusResult) this.els.resultFood.focus({ preventScroll: true });
     this.els.result.scrollIntoView({ behavior: calmMotion() ? "auto" : "smooth", block: "start" });
   }
 
@@ -969,10 +1017,13 @@ export class ShianWorkspace {
       protein: ["nutrition", "ingredient", "additive", "allergen"],
       overall: ["allergen", "nutrition", "ingredient", "additive"],
     };
+    // 移动节点会让其中的焦点丢失：移动后把焦点放回原来的元素（节点本身没有重建，展开的出处也保持原样）。
+    const active = document.activeElement as HTMLElement | null;
     for (const key of orderMap[this.goal] || orderMap.overall) {
       const section = this.els.resultSections.querySelector<HTMLElement>(`[data-section="${key}"]`);
       if (section) this.els.resultSections.appendChild(section);
     }
+    if (active?.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
   }
 
   private renderReport() {
@@ -990,6 +1041,7 @@ export class ShianWorkspace {
       userNetContent: this.food.userNet,
       rawText: confirmed.text,
     });
+    this.restoreNotes();
     resultElements.source.textContent = this.sourceLine(confirmed);
     this.els.resultFood.textContent = confirmed.name;
     this.updateSectionOrder();
@@ -1002,20 +1054,33 @@ export class ShianWorkspace {
     }
   }
 
+  /**
+   * 换关注点或份量后刷新结论卡片。关注点按钮就地更新（不重建，键盘焦点留在按钮上）；
+   * 卡片重绘前记下焦点和“这些数值怎么看”的展开状态，重绘后恢复。
+   */
   private refreshInsights() {
     const confirmed = this.food.confirmed;
     if (!confirmed) return;
-    renderGoalBar(this.els.resultElements.goalBar, this.goal);
-    renderInsights(this.els.resultElements.insightPanel, confirmed.analysis, {
+    const panel = this.els.resultElements.insightPanel;
+    const focusKey = focusKeyWithin(panel);
+    syncGoalBar(this.els.resultElements.goalBar, this.goal);
+    renderInsights(panel, confirmed.analysis, {
       goal: this.goal,
       portionAmount: this.portionAmount,
       userNetContent: this.food.userNet,
       rawText: confirmed.text,
     });
+    this.restoreNotes();
+    restoreFocusWithin(panel, focusKey);
     this.updateSectionOrder();
   }
 
   /** 操作栏内容：状态（短词）、只在需要时出现的一句提示，以及这一步的按钮。 */
+  private restoreNotes() {
+    const notes = this.els.resultElements.insightPanel.querySelector<HTMLDetailsElement>("details.metric-notes");
+    if (notes && notes.open !== this.notesOpen) notes.open = this.notesOpen;
+  }
+
   private flowContent(stage: FoodStage): { state: string; tone: string; text: string; actions: FlowAction[] } {
     const food = this.food;
     switch (stage) {

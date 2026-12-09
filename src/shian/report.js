@@ -57,7 +57,7 @@ export function summarize(analysis) {
     });
   }
   if (!allergenParts.length) {
-    allergenParts.push({ tone: "muted", text: "未识别到过敏原提示，不能据此判断不含" });
+    allergenParts.push({ tone: "muted", text: "未识别到过敏原提示" });
   }
 
   const ledgerCount = analysis.ledger_additives.length;
@@ -154,7 +154,7 @@ export function buildReportText(
     );
   }
   if (unmentioned.length) {
-    lines.push(`  未识别到：${unmentioned.map(shortCategory).join("、")}（不能据此判断不含）`);
+    lines.push(`  未提到：${unmentioned.map(shortCategory).join("、")}`);
   }
   for (const entry of [...confirmed, ...possible, ...uncertain]) {
     if (entry.note) lines.push(`  说明：${entry.note}`);

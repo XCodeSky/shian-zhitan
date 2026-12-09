@@ -9,8 +9,25 @@ const DET_BOX_THRESH = 0.45;
 const DET_UNCLIP_RATIO = 1.4;
 const REC_HEIGHT = 48;
 
+// 脚本加载与模型下载的时限：脚本 30 秒没有载入、下载 30 秒没有收到新数据，就中止并报错，
+// 不会让一个卡住的请求堵住后面所有识图（任务总时限与取消见 ocr-queue.js）。
+const SCRIPT_TIMEOUT_MS = 30000;
+const DOWNLOAD_STALL_MS = 30000;
+// 推理阶段（检测加逐行识别）的时限，在每一行之间检查。
+const INFERENCE_TIMEOUT_MS = 90000;
+
 let ortPromise;
 let enginePromise;
+
+/** 识图任务超时或卡住后由 ocr.js 调用：丢弃当前引擎，下一次识图重新创建。 */
+export function resetPpocrEngine() {
+  enginePromise = null;
+  if (!globalThis.ort?.InferenceSession) ortPromise = null;
+}
+
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error("识别已取消。");
+}
 
 function loadOrt() {
   ortPromise ??= new Promise((resolve, reject) => {
@@ -19,8 +36,13 @@ function loadOrt() {
       return;
     }
     const script = document.createElement("script");
+    const timer = setTimeout(() => {
+      script.remove();
+      reject(new Error("PP-OCRv6 推理引擎载入超时。"));
+    }, SCRIPT_TIMEOUT_MS);
     script.src = new URL("ort.wasm.min.js", PPOCR_ROOT).href;
     script.onload = () => {
+      clearTimeout(timer);
       if (globalThis.ort?.InferenceSession) {
         globalThis.ort.env.wasm.wasmPaths = PPOCR_ROOT.href;
         globalThis.ort.env.wasm.numThreads = 1;
@@ -31,6 +53,7 @@ function loadOrt() {
       }
     };
     script.onerror = () => {
+      clearTimeout(timer);
       script.remove();
       reject(new Error("无法加载 PP-OCRv6 推理引擎。"));
     };
@@ -42,29 +65,62 @@ function loadOrt() {
   return ortPromise;
 }
 
-async function fetchArrayBuffer(url) {
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`模型文件加载失败（HTTP ${resp.status}）`);
-  return resp.arrayBuffer();
+/** 下载模型：可随任务一起取消；30 秒没有收到新数据视为下载中断。 */
+async function fetchArrayBuffer(url, signal) {
+  const controller = new AbortController();
+  const onAbort = () => controller.abort(signal.reason);
+  signal?.addEventListener("abort", onAbort, { once: true });
+  let stall;
+  const arm = () => {
+    clearTimeout(stall);
+    stall = setTimeout(() => controller.abort(new Error("识图组件下载中断，已停止。请检查网络后重试，或直接粘贴文字。")), DOWNLOAD_STALL_MS);
+  };
+  try {
+    arm();
+    const resp = await fetch(url, { signal: controller.signal });
+    if (!resp.ok) throw new Error(`模型文件加载失败（HTTP ${resp.status}）`);
+    if (!resp.body?.getReader) return await resp.arrayBuffer();
+    const reader = resp.body.getReader();
+    const chunks = [];
+    let size = 0;
+    for (;;) {
+      arm();
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      size += value.byteLength;
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return bytes.buffer;
+  } catch (error) {
+    throw controller.signal.aborted && controller.signal.reason instanceof Error ? controller.signal.reason : error;
+  } finally {
+    clearTimeout(stall);
+    signal?.removeEventListener("abort", onAbort);
+  }
 }
 
-async function ensurePpocrEngine(progress) {
+async function ensurePpocrEngine(progress, signal) {
   if (enginePromise) return enginePromise;
   enginePromise = (async () => {
     progress("正在加载本地 PP-OCRv6 推理引擎…", 18);
     const ort = await loadOrt();
+    throwIfAborted(signal);
 
     progress("正在载入 PP-OCRv6 检测模型（9.4 MB）…", 28);
-    const [detBuf, dictText] = await Promise.all([
-      fetchArrayBuffer(new URL("det.onnx", PPOCR_ROOT).href),
-      fetch(new URL("dict.txt", PPOCR_ROOT).href).then((r) => {
-        if (!r.ok) throw new Error("词表加载失败");
-        return r.text();
-      }),
+    const [detBuf, dictBuf] = await Promise.all([
+      fetchArrayBuffer(new URL("det.onnx", PPOCR_ROOT).href, signal),
+      fetchArrayBuffer(new URL("dict.txt", PPOCR_ROOT).href, signal),
     ]);
 
     progress("正在载入 PP-OCRv6 识别模型（20.2 MB，缓存后可离线秒开）…", 44);
-    const recBuf = await fetchArrayBuffer(new URL("rec.onnx", PPOCR_ROOT).href);
+    const recBuf = await fetchArrayBuffer(new URL("rec.onnx", PPOCR_ROOT).href, signal);
+    throwIfAborted(signal);
 
     progress("正在初始化 PP-OCRv6 Small 模型…", 60);
     const sessionOpts = { executionProviders: ["wasm"], graphOptimizationLevel: "all" };
@@ -73,7 +129,7 @@ async function ensurePpocrEngine(progress) {
       ort.InferenceSession.create(recBuf, sessionOpts),
     ]);
 
-    const dict = dictText.replace(/\r\n?/g, "\n").split("\n");
+    const dict = new TextDecoder().decode(dictBuf).replace(/\r\n?/g, "\n").split("\n");
     return { ort, detSession, recSession, dict };
   })().catch((err) => {
     enginePromise = null;
@@ -312,13 +368,21 @@ export function mergeBoxesIntoLines(items) {
     .join("\n");
 }
 
-export async function runPpocrOnCanvas(sourceCanvas, progress) {
-  const { ort, detSession, recSession, dict } = await ensurePpocrEngine(progress);
+export async function runPpocrOnCanvas(sourceCanvas, progress, signal) {
+  const { ort, detSession, recSession, dict } = await ensurePpocrEngine(progress, signal);
+  throwIfAborted(signal);
+  const startedAt = Date.now();
+  // 每一行识别之间检查：任务被取消就停下，推理超过时限就报超时。
+  const checkpoint = () => {
+    throwIfAborted(signal);
+    if (Date.now() - startedAt > INFERENCE_TIMEOUT_MS) throw new Error("识图超过时限，已停止。可以重试，或直接粘贴文字。");
+  };
 
   progress("正在定位包装上的文字区域…", 68);
   const detInput = buildDetInput(sourceCanvas, 960);
   const detTensor = new ort.Tensor("float32", detInput.floatData, [1, 3, detInput.height, detInput.width]);
   const detOutMap = await detSession.run({ [detSession.inputNames[0]]: detTensor });
+  checkpoint();
   const detOut = detOutMap[detSession.outputNames[0]];
 
   const boxes = extractBoxesFromProbMap(
@@ -342,6 +406,7 @@ export async function runPpocrOnCanvas(sourceCanvas, progress) {
   const recOutputName = recSession.outputNames[0];
 
   for (let i = 0; i < boxes.length; i += 1) {
+    checkpoint();
     const pct = 72 + Math.round(((i + 1) / boxes.length) * 26);
     progress(`正在识别文字（${i + 1}/${boxes.length}）…`, pct);
     const box = boxes[i];

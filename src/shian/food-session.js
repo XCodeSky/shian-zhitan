@@ -10,9 +10,20 @@
 let foodSeq = 0;
 let tokenSeq = 0;
 
-function positiveOrNull(value) {
-  const num = Number(value);
-  return value !== null && value !== "" && Number.isFinite(num) && num > 0 ? num : null;
+/**
+ * 手填净含量连同单位和来源一起保存：{ value, unit: "g" | "mL", source: "user" }。
+ * 换算时只有与营养表基准同单位才使用（见 insights.js 的 resolveNetContent），
+ * 重新确认标签、营养表单位变了，旧数值也不会被换成新单位来理解。
+ */
+function netOrNull(value, unit) {
+  const raw = typeof value === "string" ? value.trim() : value;
+  const num = Number(raw);
+  if (raw === null || raw === undefined || raw === "" || !Number.isFinite(num) || num <= 0) return null;
+  return unit === "g" || unit === "mL" ? { value: num, unit, source: "user" } : null;
+}
+
+function copyNet(net) {
+  return net && typeof net === "object" ? netOrNull(net.value, net.unit) : null;
 }
 
 export function createFood({ origin = "empty", name = "", draft = "", userNet = null, photo = null } = {}) {
@@ -23,7 +34,7 @@ export function createFood({ origin = "empty", name = "", draft = "", userNet = 
     name,
     draft,
     confirmed: null,
-    userNet: positiveOrNull(userNet),
+    userNet: copyNet(userNet),
     photo,
     photoCount: photo ? 1 : 0,
     photoState: photo ? "ready" : "none",
@@ -55,8 +66,8 @@ export function settleTicket(food, ticket) {
   if (ticketIsCurrent(food, ticket)) food.task = null;
 }
 
-export function setUserNet(food, value) {
-  food.userNet = positiveOrNull(value);
+export function setUserNet(food, value, unit) {
+  food.userNet = netOrNull(value, unit);
   return food.userNet;
 }
 

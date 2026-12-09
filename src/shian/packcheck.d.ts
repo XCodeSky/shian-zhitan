@@ -33,15 +33,24 @@ export function buildInspectionGuide(options?: {
   batchNo?: string;
   scCode?: string;
 }): any;
+export function findDateCandidates(text: string): Array<{ iso: string; matchedText: string }>;
+export function findShelfCandidates(text: string): Array<{ value: number; unit: "day" | "month" | "year"; matchedText: string }>;
+export function findScCandidates(text: string): string[];
 export function extractPackMetaFromText(rawText?: string): {
   scCode: string;
+  scCandidates: string[];
+  scConflict: boolean;
   expiryDate: string;
   expiryRaw: string;
   expiryConflict: boolean;
   expiryCandidates: Array<{ iso: string; matchedText: string }>;
   prodDate: string;
+  prodCandidates: Array<{ iso: string; matchedText: string }>;
+  prodConflict: boolean;
   durationValue: string;
   durationUnit: "day" | "month" | "year";
+  shelfCandidates: Array<{ value: number; unit: "day" | "month" | "year"; matchedText: string }>;
+  shelfConflict: boolean;
   batchNo: string;
   spec: string;
   brandOrProduct: string;

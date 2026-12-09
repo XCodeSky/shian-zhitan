@@ -153,30 +153,57 @@ let modal: "search" | "saved" | "settings" | "batch" | "ref" | null = null,
   searchQuery = "",
   filter = "全部档案";
 // 食安的三个界面：首页（点阵球）、单品工作台、双品对比，都盖在三维档案之上。
+// 前台是哪个界面统一记在 shianView，所有切换都经过 setShianView；淡入淡出的进度由各界面的 transitionState 提供。
+// 档案是否被盖住（inert）、按键是否拦截、背后的三维是否降频，都只读这两处，不再各自检查 DOM。
 const reducedSurfaces = () => !motionActive("surfaceTransitions");
-// 工作台或对比页仍盖在档案上：打开中，或淡入、淡出还没结束（根节点还没隐藏）都算，
-// 互切的过渡期因此不会让按键穿透到背后的阵列。直接看界面状态，过渡被打断时也不会留下残余标记。
-function shianSurfaceOpen() {
-  return (
-    shianWorkspace.isOpen ||
-    shianCompareView.isOpen ||
-    !shianWorkspace.root.hidden ||
-    !shianCompareView.root.hidden
-  );
+type ShianView = "home" | "workbench" | "compare" | "archive";
+let shianView: ShianView = "archive";
+let shianViewRevision = 0;
+function setShianView(view: ShianView) {
+  if (shianView !== view) shianViewRevision += 1;
+  shianView = view;
+  syncStageInert();
 }
 function shianEntryVisible() {
   return Boolean(shianSphereEntry && !shianSphereEntry.root.hidden);
 }
+/** 首页、工作台或对比页还盖在档案上：前台不是档案，或者工作台、对比页的淡出还没结束，或者首页还在退场。 */
+function shianCoveringArchive() {
+  return (
+    shianView !== "archive" ||
+    shianWorkspace.transitionState !== "closed" ||
+    shianCompareView.transitionState !== "closed" ||
+    shianEntryVisible()
+  );
+}
 /** 首页、工作台或对比页盖在三维档案上时，档案不可聚焦；都关闭后按启动状态恢复。弹窗期间由弹窗统一管理。 */
 function syncStageInert() {
   if (modal) return;
-  const covered = !started || shianSurfaceOpen() || shianEntryVisible();
+  const covered = !started || shianCoveringArchive();
   $("#stage").inert = covered;
   $(".mobile-entry").inert = covered;
 }
 
-/** 从工作台或对比页进入三维档案：淡出结束后先解除档案的 inert，再切到阵列，焦点落到“查看档案详情”。 */
-function leaveForArchive(surface: { hide: (reduced: boolean, done?: () => void) => void }) {
+type ShianSurface = {
+  readonly isOpen: boolean;
+  hide: (reduced: boolean, done?: () => void) => void;
+  setArchiveStatus: (text: string, tone: "" | "loading" | "failed") => void;
+};
+
+/**
+ * 从工作台或对比页进入三维档案：先确认三维档案已载入（还在载入就等，失败就在这个入口提示，再点一次重试），
+ * 然后淡出，结束后解除档案的 inert，切到阵列，焦点落到“查看档案详情”。
+ */
+async function leaveForArchive(surface: ShianSurface) {
+  // 壁纸里用户主动卸载了三维模型时不重新载入，直接回到 2D 档案界面。
+  if (!(isWallpaper && threeState === "off") && !(archiveLoad === "ready" && scene)) {
+    const originRevision = shianViewRevision;
+    surface.setArchiveStatus("正在载入三维档案…", "loading");
+    const ok = await ensureArchive();
+    surface.setArchiveStatus(ok ? "" : ARCHIVE_FAILED, ok ? "" : "failed");
+    if (!ok || originRevision !== shianViewRevision || !surface.isOpen) return;
+  }
+  setShianView("archive");
   surface.hide(reducedSurfaces(), () => {
     syncStageInert();
     setMode("archive");
@@ -186,6 +213,7 @@ function leaveForArchive(surface: { hide: (reduced: boolean, done?: () => void) 
 
 const shianCompareView = new ShianCompareView($("#viewport"), {
   onOpenWorkbench: () => {
+    setShianView("workbench");
     shianCompareView.hide(reducedSurfaces(), () => {
       shianWorkspace.show(reducedSurfaces());
       syncStageInert();
@@ -200,7 +228,7 @@ const openCompareTerminal = (food?: FoodSnapshot) => {
   closeModal();
   if (shianWorkspace.isOpen) shianWorkspace.hide(true);
   void shianCompareView.open(food, reducedSurfaces());
-  syncStageInert();
+  setShianView("compare");
 };
 
 const shianWorkspace = new ShianWorkspace($("#viewport"), {
@@ -214,7 +242,7 @@ function showWorkbench() {
   closeModal();
   if (shianCompareView.isOpen) shianCompareView.hide(true);
   shianWorkspace.show(reducedSurfaces());
-  syncStageInert();
+  setShianView("workbench");
 }
 
 /** 包装核验的上下文：从哪里打开、有哪些食品可预填、默认选哪一个。 */
@@ -412,24 +440,29 @@ const loading = $("#loading");
 $("#viewport").append(loading);
 $("#stage").inert = true;
 $(".mobile-entry").inert = true;
-let sphereEntryTarget: "workbench" | "archive" | null = null;
 const useSphereEntry =
   !isWallpaper && !reviewParams.has("time") && !reviewParams.has("scene");
 const shianSphereEntry = useSphereEntry
   ? new ShianSphereEntry($("#viewport"), {
       onEnterWorkbench: () => {
-        sphereEntryTarget = "workbench";
         if (ready && !started) completeStartup(true);
         setMode("archive");
         shianWorkspace.show(reducedSurfaces());
-        syncStageInert();
+        setShianView("workbench");
+      },
+      // 首页进入三维档案前先确认场景已载入：还在载入就在首页等，失败就在首页提示，不收起首页。
+      prepareArchive: async () => {
+        if (archiveLoad === "ready" && scene) return true;
+        shianSphereEntry?.setArchiveStatus("正在载入三维档案…", "loading");
+        const ok = await ensureArchive();
+        shianSphereEntry?.setArchiveStatus(ok ? "" : ARCHIVE_FAILED, ok ? "" : "failed");
+        return ok;
       },
       onEnterArchive: () => {
-        sphereEntryTarget = "archive";
         if (ready && !started) completeStartup(true);
         shianWorkspace.hide(true);
         setMode("archive");
-        syncStageInert();
+        setShianView("archive");
       },
       onOpenExpiry: (trigger) => openPackCheck("home", trigger ?? null),
       // 首页淡出结束、真正隐藏后，背后的界面才可以聚焦。
@@ -438,6 +471,7 @@ const shianSphereEntry = useSphereEntry
   : undefined;
 if (shianSphereEntry) {
   loading.hidden = true;
+  setShianView("home");
 }
 const entry =
   !isWallpaper && !reviewEntry && !shianSphereEntry
@@ -1325,17 +1359,18 @@ document.addEventListener("click", (e) => {
       closeModal();
       setMode("archive");
       void shianSphereEntry.returnAnimated();
+      setShianView("home");
     } else {
       // replayBoot 自己会先关弹窗再重播；这里不能再提前关，否则重播回调会被丢弃。
       replayBoot();
+      setShianView("archive");
     }
-    syncStageInert();
   }
   if (action === "restart") {
     if (shianWorkspace.isOpen) shianWorkspace.hide(true);
     if (shianCompareView.isOpen) shianCompareView.hide(true);
     replayBoot();
-    syncStageInert();
+    setShianView("archive");
   }
   if (action === "enable-motion") {
     prefs.motion = fullMotion();
@@ -1384,7 +1419,7 @@ document.addEventListener("keydown", (e) => {
     target instanceof HTMLSelectElement ||
     Boolean(target?.isContentEditable);
   // 工作台、对比页或首页盖在档案上时，Esc 和方向键等档案操作都不作用到背后的三维阵列。
-  const shianOverlay = shianSurfaceOpen() || shianEntryVisible();
+  const shianOverlay = shianCoveringArchive();
   if (e.key === "Escape") {
     if (modal) closeModal();
     else if (shianOverlay) return;
@@ -1552,8 +1587,10 @@ let lastTime = 0,
  * 场景内部的时间步长有上限，恢复时不会跳变。首页不降频，首页展开进三维档案时场景要一直是热的。
  */
 function shianCoversStage() {
-  const settled = (root: HTMLElement) => !root.hidden && root.dataset.transition === "open";
-  return (shianWorkspace.isOpen && settled(shianWorkspace.root)) || (shianCompareView.isOpen && settled(shianCompareView.root));
+  return (
+    (shianView === "workbench" && shianWorkspace.transitionState === "open") ||
+    (shianView === "compare" && shianCompareView.transitionState === "open")
+  );
 }
 function frame(ms: number) {
   if (!wallpaperFrame(ms)) {
@@ -1762,63 +1799,101 @@ async function toggleThree() {
   }
 }
 
-async function start() {
-  try {
-    if (isWallpaper) await window.rhineWallpaperPropertiesReady;
-    if (
-      !isWallpaper ||
-      wallpaperHost()?.properties.load3donstartup?.value !== false
-    ) {
-      scene = new ArchiveScene($("#three-scene"));
-      scene.setTheme(prefs.colorTheme === "dark", true);
-      scene.setArchiveCoverage(
+// 三维档案的载入状态。网页首页、工作台、对比页和弹窗不等三维档案：基础界面先完成启动，
+// 三维档案在后台载入；进入档案时按需等待，载入失败时在发起进入的那个入口显示原因，再点一次即重试。
+let archiveLoad: "idle" | "loading" | "ready" | "failed" = "idle";
+let archiveLoadPromise: Promise<boolean> | null = null;
+function ensureArchive(): Promise<boolean> {
+  if (archiveLoad === "ready" && scene) return Promise.resolve(true);
+  // Register the in-flight Promise before a synchronous WebGL failure can clear it.
+  archiveLoadPromise ??= Promise.resolve().then(async () => {
+    archiveLoad = "loading";
+    let next: ArchiveScene | undefined;
+    try {
+      next = new ArchiveScene($("#three-scene"));
+      next.setTheme(prefs.colorTheme === "dark", true);
+      next.setArchiveCoverage(
         wallpaperHost()?.properties.archivecoverage?.value === "extra",
       );
-    } else {
-      threeState = "off";
+      await next.load();
+      scene = next;
+      // 启动完成后才载入好的场景：补上当前模式与选中项，直接显示完整阵列。
+      if (started) next.setMode(mode === "boot" ? "hidden" : mode);
+      bindScene(next);
+      if (started) next.revealImmediately();
+      savePrefs();
+      archiveLoad = "ready";
+      threeState = "on";
       syncThreeButton();
+      return true;
+    } catch (error) {
+      console.error(error);
+      next?.dispose();
+      scene = undefined;
+      archiveLoad = "failed";
+      return false;
+    } finally {
+      archiveLoadPromise = null;
     }
-    await Promise.all([
-      scene?.load(),
-      loadBootWebfonts(),
-      // With unicode-range faces, preload the opening's actual characters,
-      // not every font shard. Other archive text loads on demand.
-      document.fonts.load(
-        "300 20px MiSans",
-        "ACCESS WELCOME TO INTERNAL DATABASE",
-      ),
-      document.fonts.load(
-        "400 20px MiSans",
-        "身份信息确认请求已接收开始处理权限验证通过欢迎访问食安智探食品档案编号标准条款市售样本添加剂库过敏原库模拟批次智探架构：0123456789 SHIAN ZHITAN",
-      ),
-      document.fonts.load(
-        "600 20px MiSans",
-        "SYNTHESIZE INFORMATION ANALYSIS OS",
-      ),
-      document.fonts.load(
-        "700 20px MiSans",
-        "SHIAN ZHITAN WELCOME TO FOOD SAFETY DATABASE",
-      ),
-    ]);
-    if (scene) bindScene(scene);
-    savePrefs();
-    ready = true;
-    select(0);
-    if (entry) entry.ready();
-    else {
-      if (isWallpaper) {
-        // CEF allows automatic audio; never block the visual on audio policy or decoding.
-        await Promise.race([
-          audio.unlock(),
-          new Promise((resolve) => setTimeout(resolve, 3000)),
-        ]);
-      }
-      completeStartup(false);
-    }
-  } catch (error) {
-    console.error(error);
+  });
+  return archiveLoadPromise;
+}
+const ARCHIVE_FAILED = "三维档案没有载入成功。请确认浏览器开启了硬件加速，然后再点一次重试。";
+
+function finishStartup() {
+  savePrefs();
+  ready = true;
+  select(0);
+}
+
+async function start() {
+  if (isWallpaper) await window.rhineWallpaperPropertiesReady;
+  const want3d =
+    !isWallpaper ||
+    wallpaperHost()?.properties.load3donstartup?.value !== false;
+  if (!want3d) {
+    threeState = "off";
+    syncThreeButton();
+  }
+  // With unicode-range faces, preload the opening's actual characters,
+  // not every font shard. Other archive text loads on demand. Fonts never block startup.
+  const fonts = Promise.all([
+    loadBootWebfonts(),
+    document.fonts.load("300 20px MiSans", "ACCESS WELCOME TO INTERNAL DATABASE"),
+    document.fonts.load(
+      "400 20px MiSans",
+      "身份信息确认请求已接收开始处理权限验证通过欢迎访问食安智探食品档案编号标准条款市售样本添加剂库过敏原库模拟批次智探架构：0123456789 SHIAN ZHITAN",
+    ),
+    document.fonts.load("600 20px MiSans", "SYNTHESIZE INFORMATION ANALYSIS OS"),
+    document.fonts.load("700 20px MiSans", "SHIAN ZHITAN WELCOME TO FOOD SAFETY DATABASE"),
+  ]).catch((error) => console.error(error));
+
+  if (shianSphereEntry) {
+    // 网页首页：三维档案在后台载入，基础界面（含 PWA 注册）不等它。
+    if (want3d) void ensureArchive();
+    finishStartup();
+    completeStartup(false);
+    return;
+  }
+
+  // 逐帧对照、壁纸与启动门：开场动画要用三维场景，先载入再启动。
+  if (want3d && !(await ensureArchive())) {
     $("#loading").innerHTML =
       '<div class="error-state"><strong>CONNECTION INTERRUPTED</strong><p>三维档案资源未能载入。请确认浏览器已启用硬件加速，然后重新连接。</p><button onclick="location.reload()">RECONNECT →</button></div>';
+    return;
+  }
+  await fonts;
+  finishStartup();
+  if (entry) entry.ready();
+  else {
+    if (isWallpaper) {
+      // CEF allows automatic audio; never block the visual on audio policy or decoding.
+      await Promise.race([
+        audio.unlock(),
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]);
+    }
+    completeStartup(false);
   }
 }
 function completeStartup(silent: boolean) {
@@ -1852,8 +1927,9 @@ function completeStartup(silent: boolean) {
     !reviewParams.has("scene")
   ) {
     setMode("archive");
-    if (!shianSphereEntry || sphereEntryTarget === "workbench") {
-      shianWorkspace.show(!motionActive("surfaceTransitions"));
+    if (!shianSphereEntry) {
+      shianWorkspace.show(reducedSurfaces());
+      setShianView("workbench");
     }
   }
   syncStageInert();
@@ -2021,7 +2097,6 @@ if (isWallpaper) {
       });
   });
 }
-void start();
 enableGamepad();
 const ARCHIVE_HINT: Record<"keyboard" | "gamepad", string> = {
   keyboard: `<kbd>←</kbd> <kbd>→</kbd> 切换列 <span>／</span> <kbd>↑</kbd> <kbd>↓</kbd> 前后档案 <span>／</span> <kbd>ENTER</kbd> 读取`,
@@ -2080,3 +2155,4 @@ Object.assign(window, {
   },
 });
 if (import.meta.hot) import.meta.hot.dispose(() => audio.dispose());
+void start();

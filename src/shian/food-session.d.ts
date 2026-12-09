@@ -2,6 +2,13 @@ export type FoodOrigin = "empty" | "text" | "photo" | "sample" | "archive" | "wo
 export type PhotoState = "none" | "loading" | "ready" | "recognizing" | "recognized" | "failed";
 export type FoodStage = "empty" | "loading" | "photo-ready" | "recognizing" | "review" | "draft" | "confirmed" | "stale";
 
+/** 手填净含量：数值、单位与来源。只按同单位的营养表换算。 */
+export interface NetContent {
+  value: number;
+  unit: "g" | "mL";
+  source: "user";
+}
+
 export interface FoodPhoto {
   url: string;
   label: string;
@@ -25,7 +32,7 @@ export interface Food {
   name: string;
   draft: string;
   confirmed: ConfirmedFood | null;
-  userNet: number | null;
+  userNet: NetContent | null;
   photo: FoodPhoto | null;
   photoCount: number;
   photoState: PhotoState;
@@ -65,13 +72,13 @@ export function createFood(init?: {
   origin?: FoodOrigin;
   name?: string;
   draft?: string;
-  userNet?: number | null;
+  userNet?: NetContent | null;
   photo?: FoodPhoto | null;
 }): Food;
 export function issueTicket(food: Food, kind: string, extra?: Record<string, unknown>): Ticket;
 export function ticketIsCurrent(food: Food | null | undefined, ticket: Ticket | null | undefined): boolean;
 export function settleTicket(food: Food, ticket: Ticket): void;
-export function setUserNet(food: Food, value: unknown): number | null;
+export function setUserNet(food: Food, value: unknown, unit: string): NetContent | null;
 export function mergeRecognizedText(draft: string, text: string, mode?: "new" | "append"): string;
 export function applyRecognizedText(food: Food, ticket: Ticket, text: string): boolean;
 export function confirmDraft(
