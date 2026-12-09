@@ -1,7 +1,7 @@
 import { ADDITIVES, BATCHES } from "./data.js";
 import { buildGoalInsights, FOCUS_GOALS, REFERENCE_LINKS } from "./insights.js";
 import { parseNutrientMeasurement } from "./nutrition-math.js";
-import { describeAllergen, isAdditiveIngredient, nutritionTables, shortCategory, sourceDescription, summarize } from "./report.js";
+import { isAdditiveIngredient, nutritionTables, shortCategory, sourceDescription, summarize } from "./report.js";
 
 // 把结构化结果写进页面。所有来自输入的文字都先转义。
 
@@ -16,7 +16,8 @@ export function escapeHtml(value) {
 
 const BATCH_FOOTNOTE = "模拟数据，只用于教学演示，不代表任何真实食品的检验或溯源结果。";
 
-function renderSummary(analysis) {
+/** 结果摘要（dt/dd），用于“上一个食品”的折叠摘要。 */
+export function renderSummaryList(analysis) {
   return summarize(analysis)
     .map(
       ({ label, parts }) =>
@@ -27,15 +28,39 @@ function renderSummary(analysis) {
     .join("");
 }
 
+// 多类过敏原常出自同一句配料原文：先列出类别和触发词，原文只附一次。导出 TXT 仍逐条写明原文。
+function describeAllergenGroups(entries) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const triggers = entry.triggers?.length ? entry.triggers.join("、") : "";
+    const evidence = entry.evidence && entry.evidence !== triggers ? entry.evidence : "";
+    if (!groups.has(evidence)) groups.set(evidence, []);
+    groups.get(evidence).push(entry);
+  }
+  return [...groups]
+    .map(([evidence, list]) => {
+      const names = list
+        .map((entry) => {
+          const name = entry.short || shortCategory(entry.category);
+          const triggers = entry.triggers?.length ? entry.triggers.join("、") : "";
+          return triggers && triggers !== name ? `${name}（${triggers}）` : name;
+        })
+        .join("、");
+      return `<span class="allergen-group"><span class="allergen-names">${escapeHtml(names)}</span>${
+        evidence ? `<span class="allergen-quote">原文：“${escapeHtml(evidence)}”</span>` : ""
+      }</span>`;
+    })
+    .join("");
+}
+
 function renderAllergens({ confirmed, possible, uncertain = [], unmentioned, other_declared = [] }) {
-  const describe = (entries) =>
-    entries.length
-      ? entries.map((entry) => escapeHtml(describeAllergen(entry))).join("、") +
-        entries
-          .flatMap((entry) => (entry.special_notes?.length ? entry.special_notes : entry.note ? [entry.note] : []))
-          .map((note) => `<p class="allergen-note">${escapeHtml(note)}</p>`)
-          .join("")
-      : "";
+  const describe = (entries) => {
+    if (!entries.length) return "";
+    const notes = new Set(
+      entries.flatMap((entry) => (entry.special_notes?.length ? entry.special_notes : entry.note ? [entry.note] : [])),
+    );
+    return describeAllergenGroups(entries) + [...notes].map((note) => `<p class="allergen-note">${escapeHtml(note)}</p>`).join("");
+  };
   const row = (className, label, html, emptyText = "当前文字中未识别到") =>
     html
       ? `<dt class="${className}">${label}</dt><dd>${html}</dd>`
@@ -72,7 +97,7 @@ function renderIngredients(analysis) {
         }</li>`
     )
     .join("");
-  return `<ol class="ingredient-list">${list}</ol><p class="section-note">按标签上的顺序列出，不据此推断具体含量。</p>`;
+  return `<ol class="ingredient-list">${list}</ol>`;
 }
 
 function renderAdditive(item) {
@@ -85,13 +110,13 @@ function renderAdditive(item) {
   return `<li class="additive">
     <div class="additive-line">
       <span class="additive-name">${escapeHtml(title)}</span>
-      <span class="additive-fn">用途：${escapeHtml(item.function)}</span>
+      <span class="additive-fn">${escapeHtml(item.function)}</span>
       ${uncertain ? '<span class="additive-flag">工艺未标明</span>' : ""}
     </div>
     ${writtenAs}
     ${item.note ? `<p class="additive-warn">${escapeHtml(item.note)}</p>` : ""}
     <details class="basis">
-      <summary>展开国标出处（${escapeHtml(item.standard)}）</summary>
+      <summary>国标出处</summary>
       <dl class="basis-body">
         <dt>条款</dt><dd>${escapeHtml(item.standard)} ${escapeHtml(item.clause)}</dd>
         <dt>适用范围</dt><dd>${escapeHtml(item.scope)}</dd>
@@ -104,13 +129,13 @@ function renderAdditive(item) {
 function renderAdditives(analysis) {
   const ledger = analysis.ledger_additives;
   const others = analysis.out_of_ledger_additives;
-  const coverageLine = `<p class="section-note">核对库当前收录 ${ADDITIVES.length} 种常见食品添加剂（GB 2760-2024），未收录不代表有问题。</p>`;
-  if (!ledger.length && !others.length) return `<p class="empty-text">未识别到添加剂。</p>${coverageLine}`;
+  const coverage = `核对库收录 ${ADDITIVES.length} 种常见食品添加剂（GB 2760-2024），未收录不代表有问题。`;
+  if (!ledger.length && !others.length) return `<p class="empty-text">未识别到添加剂。</p>`;
   let html = ledger.length ? `<ul class="additive-list">${ledger.map(renderAdditive).join("")}</ul>` : "";
   if (others.length) {
-    html += `<p class="others"><span class="others-label">核对库未收录：</span>${escapeHtml(others.join("、"))}。</p>`;
+    html += `<p class="others"><span class="others-label">核对库未收录：</span>${escapeHtml(others.join("、"))}。<span class="others-note">${coverage}</span></p>`;
   }
-  return html + coverageLine;
+  return html;
 }
 
 function evaluateNutritionTag(itemName, rawValue, benchmark = "", conflictedSet = null) {
@@ -190,43 +215,22 @@ function renderNutritionRow(row, benchmark = "", conflictedSet = null) {
   return `<tr><th scope="row">${escapeHtml(row.item)}</th><td class="num">${escapeHtml(row.value)}</td><td class="num">${nrv}</td><td class="nutri-judge">${tagHtml}</td></tr>`;
 }
 
-function renderNutritionLegend() {
-  return `<div class="nutri-legend" aria-label="营养参考颜色梯度图例">
-    <span class="nutri-legend-title">颜色梯度：</span>
-    <div class="nutri-scale">
-      <div class="nutri-scale-bar" aria-hidden="true"></div>
-      <div class="nutri-scale-labels">
-        <span>0/极低</span>
-        <span>偏低</span>
-        <span>适中(留白)</span>
-        <span>稍高</span>
-        <span>偏高</span>
-        <span>过高</span>
-      </div>
-    </div>
-    <span class="nutri-legend-extra"><i class="nutri-swatch is-good"></i>高蛋白</span>
-  </div>`;
-}
-
 function renderNutrition(nutrition) {
   const tables = nutritionTables(nutrition);
   if (!tables.length) {
     return `<p class="empty-text">${escapeHtml(nutrition?.message || "文字里没有营养成分表。")}</p>`;
   }
   const blocks = tables
-    .map((table, idx) => {
+    .map((table) => {
       const conflictedSet = new Set(table.conflictedItems || []);
       const warnHtml = (table.consistencyWarnings || [])
         .map((w) => `<p class="additive-warn">${escapeHtml(w)}</p>`)
         .join("");
       return `<div class="nutrition-block">
         ${warnHtml}
-        <div class="nutri-head-row">
-          <p class="basis-line">${escapeHtml(table.benchmark)}</p>
-          ${idx === 0 ? renderNutritionLegend() : ""}
-        </div>
+        <p class="basis-line">${escapeHtml(table.benchmark)}</p>
         <table class="nutrition-table">
-          <thead><tr><th scope="col">项目</th><th scope="col" class="num">含量</th><th scope="col" class="num">NRV%</th><th scope="col" class="nutri-judge">直观参考</th></tr></thead>
+          <thead><tr><th scope="col">项目</th><th scope="col" class="num">含量</th><th scope="col" class="num">NRV%</th><th scope="col" class="nutri-judge"><span class="sr-only">参考</span></th></tr></thead>
           <tbody>${table.rows.map((row) => renderNutritionRow(row, table.benchmark, conflictedSet)).join("")}</tbody>
         </table>
       </div>`;
@@ -238,7 +242,7 @@ function renderNutrition(nutrition) {
 export function renderGoalBar(container, activeGoal = "overall") {
   if (!container) return;
   container.innerHTML =
-    '<span class="goal-label">你最关心：</span>' +
+    '<span class="goal-label">你最关心</span>' +
     FOCUS_GOALS.map(
       (g) =>
         `<button class="goal-chip${g.id === activeGoal ? " is-active" : ""}" type="button" data-goal="${g.id}" aria-pressed="${g.id === activeGoal}">${escapeHtml(g.label)}</button>`
@@ -284,13 +288,13 @@ function renderAllergenSpotlight(allergens) {
     other_declared: [],
   };
   const confirmedHtml = confirmed.length
-    ? `<span class="tone-danger">${escapeHtml(confirmed.map(describeAllergen).join("、"))}</span>`
+    ? `<span class="tone-danger">${describeAllergenGroups(confirmed)}</span>`
     : '<span class="is-empty">未识别到</span>';
   const possibleHtml = possible.length
-    ? `<span class="tone-warn">${escapeHtml(possible.map(describeAllergen).join("、"))}</span>`
+    ? `<span class="tone-warn">${describeAllergenGroups(possible)}</span>`
     : '<span class="is-empty">未识别到</span>';
   const uncertainHtml = uncertain.length
-    ? `<span class="tone-warn">${escapeHtml(uncertain.map(describeAllergen).join("、"))}</span>`
+    ? `<span class="tone-warn">${describeAllergenGroups(uncertain)}</span>`
     : '<span class="is-empty">无</span>';
   const otherRowHtml = other_declared.length
     ? `<div class="as-row"><span class="as-label is-possible">八类外提示</span><div class="as-val"><span class="tone-warn">${escapeHtml(
@@ -326,17 +330,17 @@ export function renderInsights(container, analysis, { goal = "overall", portionA
       )
       .join("");
     const unitNoun = cfg.unit === "mL" ? "整瓶/半瓶" : "整包/半包";
-    let basisNote = `原表基准：${cfg.basisLabel}`;
+    let basisNote = `原表按${cfg.basisLabel}标示`;
     if (cfg.netSource === "label") {
       if (cfg.isMultiPack && cfg.totalNet) {
-        basisNote += ` · 默认按${cfg.unit === "mL" ? "单瓶" : "单包"} ${cfg.confirmedNet} ${cfg.unit}（${cfg.multiPackLabel} ${cfg.totalNet} ${cfg.unit}）`;
+        basisNote += `，默认按${cfg.unit === "mL" ? "单瓶" : "单包"} ${cfg.confirmedNet} ${cfg.unit}（${cfg.multiPackLabel} ${cfg.totalNet} ${cfg.unit}）`;
       } else {
-        basisNote += ` · 已读出净含量 ${cfg.confirmedNet} ${cfg.unit}`;
+        basisNote += `，净含量 ${cfg.confirmedNet} ${cfg.unit}`;
       }
     } else if (cfg.netSource === "user") {
-      basisNote += ` · 已按手动净含量 ${cfg.confirmedNet} ${cfg.unit} 换算`;
+      basisNote += `，净含量按你填的 ${cfg.confirmedNet} ${cfg.unit}`;
     } else {
-      basisNote += ` · 未读出净含量，按原表基准显示`;
+      basisNote += `，标签没写净含量`;
     }
 
     const canInputNet = cfg.unit === "g" || cfg.unit === "mL";
@@ -349,14 +353,14 @@ export function renderInsights(container, analysis, { goal = "overall", portionA
       : "";
 
     const netHintHtml = cfg.netUnitMismatchNote
-      ? `<p class="portion-hint" style="color:#9a5508;font-weight:600;">${escapeHtml(cfg.netUnitMismatchNote)}</p>`
+      ? `<p class="portion-hint is-warn">${escapeHtml(cfg.netUnitMismatchNote)}</p>`
       : canInputNet && cfg.confirmedNet === null
-        ? `<p class="portion-hint">标签未写净含量时，不猜测一瓶/一袋重量；填入上方净含量后即可一键换算${unitNoun}。</p>`
+        ? `<p class="portion-hint">填入净含量后，可以按${unitNoun}换算。不会猜一瓶或一袋的重量。</p>`
         : "";
 
     portionHtml = `<div class="portion-box">
       <div class="portion-head">
-        <span class="portion-title">食用量与净含量换算</span>
+        <span class="portion-title">按食用量换算</span>
         <span class="portion-basis">${escapeHtml(basisNote)}</span>
       </div>
       <div class="portion-controls">
@@ -384,30 +388,30 @@ export function renderInsights(container, analysis, { goal = "overall", portionA
             <span class="metric-name">${escapeHtml(m.label)}${tagHtml ? ` ${tagHtml}` : ""}</span>
             <strong class="metric-val">${escapeHtml(m.intake)}</strong>
           </div>
-          <p class="metric-sub">原表：${escapeHtml(m.rawValue)}${m.nrv && m.nrv !== "—" ? `（NRV ${escapeHtml(m.nrv)}）` : ""}</p>
-          ${m.impact ? `<p class="metric-impact">${escapeHtml(m.impact)}</p>` : ""}
+          <p class="metric-sub">原表 ${escapeHtml(m.rawValue)}${m.nrv && m.nrv !== "—" ? `，NRV ${escapeHtml(m.nrv)}` : ""}</p>
         </div>`;
       })
       .join("")}</div>`;
   }
+  const impacts = info.metrics.filter((m) => m.impact);
+  const refsHtml = REFERENCE_LINKS.map(
+    (r) => `<li><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${escapeHtml(r.label)}</a></li>`
+  ).join("");
+  const notesHtml = impacts.length
+    ? `<details class="metric-notes">
+        <summary>这些数值怎么看</summary>
+        <dl>${impacts.map((m) => `<dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.impact)}</dd>`).join("")}</dl>
+        <p class="metric-refs-title">参考资料</p>
+        <ul class="metric-refs">${refsHtml}</ul>
+      </details>`
+    : "";
 
   const consistencyWarnHtml = (info.consistencyWarnings || [])
-    .map((w) => `<p class="additive-warn" style="margin:6px 0 8px;font-weight:600;">${escapeHtml(w)}</p>`)
+    .map((w) => `<p class="additive-warn is-strong">${escapeHtml(w)}</p>`)
     .join("");
 
   const allergenSpotlightHtml = goal === "allergen" ? renderAllergenSpotlight(analysis.allergens) : "";
   const sugarBreakdownHtml = renderSugarBreakdown(info.sugarBreakdown, goal);
-
-  const ingChips = [];
-  if (info.highlights.top3.length) {
-    ingChips.push(`<span><strong>主要原料：</strong>${escapeHtml(info.highlights.top3.join("、"))}</span>`);
-  }
-  if (info.highlights.oilSources.length) {
-    ingChips.push(`<span><strong>标签列出的油脂：</strong>${escapeHtml(info.highlights.oilSources.join("、"))}</span>`);
-  }
-  const ingSummaryHtml = ingChips.length
-    ? `<div class="ing-highlights">${ingChips.join("")}</div>`
-    : "";
 
   let missingHtml = "";
   const shownMissing = info.focusMissing ? [info.focusMissing] : info.missingChecks.filter((m) => m.key === "nutrition" || (goal === "low-sugar" && m.key === "sugar"));
@@ -417,31 +421,26 @@ export function renderInsights(container, analysis, { goal = "overall", portionA
         (m) => `<div class="missing-box">
           <p class="missing-title">${escapeHtml(m.title)}</p>
           <p class="missing-detail">${escapeHtml(m.detail)}</p>
-          <div class="row missing-actions">
-            <button class="btn btn-small" type="button" data-action="retake-photo">补拍包装另一面</button>
-            <button class="text-btn" type="button" data-action="edit-text">手动补充文字</button>
+          <div class="missing-actions">
+            <button class="sw-btn" type="button" data-action="retake-photo">补拍包装另一面</button>
+            <button class="sw-text-btn" type="button" data-action="edit-text">手动补充文字</button>
           </div>
         </div>`
       )
       .join("");
   }
 
-  const refsHtml = REFERENCE_LINKS.map(
-    (r) => `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${escapeHtml(r.label)}</a>`
-  ).join(" · ");
-
   container.innerHTML = `<div class="insight-card tone-${info.tone}">
     <p class="insight-headline">${escapeHtml(info.headline)}</p>
     ${consistencyWarnHtml}
     <p class="insight-lead">${escapeHtml(info.lead)}</p>
     ${allergenSpotlightHtml}
-    <p class="insight-choose"><strong>怎么选</strong>　${escapeHtml(info.howToChoose)}</p>
+    <p class="insight-choose"><strong>怎么选</strong>${escapeHtml(info.howToChoose)}</p>
     ${sugarBreakdownHtml}
-    ${ingSummaryHtml}
     ${portionHtml}
     ${metricsHtml}
+    ${notesHtml}
     ${missingHtml}
-    <p class="insight-refs">参考资料：${refsHtml}</p>
   </div>`;
 }
 
@@ -449,7 +448,7 @@ export function renderAnalysis(elements, analysis, { sourceMode, goal = "overall
   elements.source.textContent = `来自${sourceDescription(sourceMode)}`;
   if (elements.goalBar) renderGoalBar(elements.goalBar, goal);
   if (elements.insightPanel) renderInsights(elements.insightPanel, analysis, { goal, portionAmount, userNetContent, rawText });
-  elements.summary.innerHTML = renderSummary(analysis);
+  if (elements.summary) elements.summary.innerHTML = renderSummaryList(analysis);
   elements.allergens.innerHTML = renderAllergens(analysis.allergens);
   elements.ingredients.innerHTML = renderIngredients(analysis);
   elements.additives.innerHTML = renderAdditives(analysis);
@@ -460,7 +459,7 @@ export function renderAnalysis(elements, analysis, { sourceMode, goal = "overall
 export function renderBatchResult(data) {
   if (!data.found) {
     const suggestion = data.suggestion
-      ? `<div class="row"><button class="btn btn-small batch-suggest" type="button" data-code="${escapeHtml(data.suggestion)}">改查 ${escapeHtml(data.suggestion)}</button></div>`
+      ? `<div class="batch-actions"><button class="sw-btn batch-suggest" type="button" data-code="${escapeHtml(data.suggestion)}">改查 ${escapeHtml(data.suggestion)}</button></div>`
       : "";
     return `<div class="batch-result is-notfound">
       <p class="batch-status">未查到这个批次</p>
@@ -489,13 +488,13 @@ export function renderReferenceTables(additiveBody, batchBody) {
     (row) => `<tr>
       <td><strong>${escapeHtml(row["名称"])}</strong>${row["别名"] ? `<span class="alias">又名 ${escapeHtml(row["别名"])}</span>` : ""}</td>
       <td>${escapeHtml(row["功能"])}</td>
-      <td><div>${escapeHtml(row["条款/附表"])}</div><div style="font-size:12px;color:#9ba5a0;margin-top:2px;">${escapeHtml(row["适用食品分类"])}</div></td>
+      <td><div>${escapeHtml(row["条款/附表"])}</div><div class="ref-scope">${escapeHtml(row["适用食品分类"])}</div></td>
     </tr>`
   ).join("");
 
   batchBody.innerHTML = BATCHES.map(
     (row) => `<tr>
-      <td><button class="text-btn ref-batch-jump" type="button" data-code="${escapeHtml(row["批次号"])}">${escapeHtml(row["批次号"])}</button></td>
+      <td><button class="sw-text-btn ref-batch-jump" type="button" data-code="${escapeHtml(row["批次号"])}">${escapeHtml(row["批次号"])}</button></td>
       <td>${escapeHtml(row["食品名称"])}</td>
       <td>${escapeHtml(row["生产日期"])}</td>
       <td>${escapeHtml(row["模拟出厂检验状态"])}</td>

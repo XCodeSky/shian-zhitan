@@ -125,7 +125,7 @@ const COMMON_CITY_CODES = {
 
 export const OFFICIAL_CHECK_LINKS = [
   {
-    name: "国家市场监管总局 · 食品安全抽检公布结果查询系统",
+    name: "国家市场监管总局食品安全抽检公布结果查询系统",
     url: SAMR_INSPECTION_URL,
     desc: "按食品名称、标称生产企业或抽检时间查询国家级与省级抽检通告。",
   },
@@ -158,15 +158,15 @@ export function computeMod1110CheckDigit(digits13) {
 export const DEMO_SC_SAMPLES = [
   {
     code: `SC1063301060012${computeMod1110CheckDigit("1063301060012")}`,
-    label: "杭州·饮料（演示号）",
+    label: "杭州饮料，演示号",
   },
   {
     code: `SC1083101150045${computeMod1110CheckDigit("1083101150045")}`,
-    label: "上海·饼干（演示号）",
+    label: "上海饼干，演示号",
   },
   {
     code: `SC1051501050078${computeMod1110CheckDigit("1051501050078")}`,
-    label: "内蒙古·乳制品（演示号）",
+    label: "内蒙古乳制品，演示号",
   },
 ];
 
@@ -593,7 +593,7 @@ export function decodeScCode(rawCode) {
 
   const originText = provinceName
     ? cityName
-      ? `${provinceName} · ${cityName}（县区代码 ${countyCode}）`
+      ? `${provinceName}${cityName}（县区代码 ${countyCode}）`
       : `${provinceName}（地市代码 ${cityCode} / 县区代码 ${countyCode}）`
     : `未识别省级代码（${provinceCode}${cityCode}${countyCode}）`;
 
@@ -667,7 +667,7 @@ export function buildInspectionGuide({
     queries,
     fields,
     scSummary: scDecoded?.ok
-      ? `${scDecoded.formatted}（${scDecoded.categoryName} · ${scDecoded.originText}）`
+      ? `${scDecoded.formatted}（${scDecoded.categoryName}，${scDecoded.originText}）`
       : scDecoded?.status === "checksum_error"
         ? `${scDecoded.formatted}（校验码不匹配，请先核对编号）`
         : "",

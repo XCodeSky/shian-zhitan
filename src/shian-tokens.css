@@ -1,0 +1,94 @@
+/*
+ * 食安界面共用的颜色与动效变量：首页、单品工作台、双品对比，以及包装核验、核对库两个弹窗。
+ * 亮色为默认值；切到暗色时（根节点 data-dark-surface="true"）改用主题调色板（src/theme-ui.ts），
+ * 各界面只引用这里的变量，不再各自写死颜色，两套配色因此保持一致。
+ *
+ * 层次：paper 页面底色 → panel 卡片 → raised 输入框与卡片内的重点块 → well 卡片里的凹陷小格。
+ * 强调色只用一种橙色（accent）；红、琥珀、绿只表示偏高或警示、待核对、偏低或通过。
+ */
+
+:root {
+  --sz-paper: #eae7e1;
+  --sz-panel: #f3f1ec;
+  --sz-raised: #fbfaf7;
+  --sz-well: #efece6;
+  --sz-ink: #171713;
+  --sz-ink-2: #4f4d46;
+  --sz-muted: #7a776e;
+  --sz-line: #d6d2c8;
+  --sz-line-2: #aaa59a;
+  --sz-on-ink: #f4f2ed;
+  --sz-ink-hover: #34352e;
+  --sz-accent: #ed821b;
+  --sz-accent-text: #a55c0e;
+  --sz-danger: #b42318;
+  --sz-danger-soft: rgba(180, 35, 24, 0.08);
+  --sz-warn: #a55c0e;
+  --sz-warn-soft: rgba(237, 130, 27, 0.11);
+  --sz-ok: #1c6b39;
+  --sz-ok-soft: rgba(28, 107, 57, 0.09);
+  --sz-shadow: 0 10px 30px rgba(23, 23, 19, 0.06);
+  --sz-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --sz-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sz-fast: 160ms;
+  --sz-mid: 260ms;
+}
+
+:root[data-dark-surface="true"] {
+  --sz-paper: var(--theme-paper);
+  --sz-panel: var(--theme-panel);
+  --sz-raised: var(--theme-field);
+  --sz-well: rgba(var(--theme-paper-rgb), 0.55);
+  --sz-ink: var(--theme-ink);
+  --sz-ink-2: rgba(var(--theme-ink-rgb), 0.8);
+  --sz-muted: var(--theme-muted);
+  --sz-line: rgba(var(--theme-line-rgb), 0.72);
+  --sz-line-2: var(--theme-line);
+  --sz-on-ink: var(--theme-paper);
+  --sz-ink-hover: rgba(var(--theme-ink-rgb), 0.86);
+  --sz-accent: #ed821b;
+  --sz-accent-text: #f0a65e;
+  --sz-danger: #f0897d;
+  --sz-danger-soft: rgba(240, 137, 125, 0.13);
+  --sz-warn: #e5a75f;
+  --sz-warn-soft: rgba(229, 167, 95, 0.13);
+  --sz-ok: #86c7a0;
+  --sz-ok-soft: rgba(134, 199, 160, 0.13);
+  --sz-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+@keyframes sz-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sz-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes sz-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 系统“减少动态效果”或站内关闭界面过渡时，食安各界面里的小动画一律直接到位。 */
+@media (prefers-reduced-motion: reduce) {
+  :is(#shian-workspace, #shian-compare-view, .packcheck-modal) *,
+  :is(#shian-workspace, #shian-compare-view, .packcheck-modal) *::before,
+  :is(#shian-workspace, #shian-compare-view, .packcheck-modal) *::after {
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+}
+
+:root[data-shian-motion="reduced"] :is(#shian-workspace, #shian-compare-view, .packcheck-modal) *,
+:root[data-shian-motion="reduced"] :is(#shian-workspace, #shian-compare-view, .packcheck-modal) *::before,
+:root[data-shian-motion="reduced"] :is(#shian-workspace, #shian-compare-view, .packcheck-modal) *::after {
+  animation: none !important;
+  transition-duration: 0ms !important;
+}

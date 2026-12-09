@@ -274,3 +274,17 @@ test("I13. 照片张数只计入识别后文字写进草稿的照片，缩略图
   confirm(food);
   assert.equal(food.confirmed.photoCount, 1);
 });
+
+test("I14. 手动改过补拍那段文字后重新识别：整段换成新结果，不重复追加", () => {
+  const food = createFood({ origin: "text", draft: COLA });
+  confirm(food);
+  food.appendBase = food.draft.trim();
+  food.currentPhotoUsed = false;
+  const first = issueTicket(food, "ocr", { mode: "append" });
+  applyRecognizedText(food, first, "生产日期：2026-11-2O");
+  food.draft = `${food.draft}（手动补充）`;
+  const second = issueTicket(food, "ocr", { mode: "append" });
+  applyRecognizedText(food, second, "生产日期：2026-11-20");
+  assert.equal(food.draft, `${COLA}
+生产日期：2026-11-20`);
+});

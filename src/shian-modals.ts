@@ -62,7 +62,7 @@ export function packCheckMarkup(context: PackContext) {
   ).join("");
 
   return `
-    <h2 class="pc-modal-heading"><span class="pc-heading-en">PACKAGE CHECK</span><small class="pc-heading-cn">包装核验</small></h2>
+    <h2 class="pc-modal-heading">包装核验</h2>
     <div class="shian-tool-panel pc-panel-root">
       ${sourcePickerMarkup(context)}
       <div class="pc-tabs" role="tablist" aria-label="包装核验功能切换">
@@ -75,35 +75,35 @@ export function packCheckMarkup(context: PackContext) {
       <!-- Tab 1: 查到期（优先「包装写了到期日」，次选「只有生产日期和保质期」） -->
       <div class="pc-pane" data-pc-pane="shelf">
         <div class="pc-mode-switch" role="group" aria-label="到期日核验方式">
-          <button class="pc-mode-btn is-active" type="button" data-pc-expiry-mode="direct" aria-pressed="true">包装写了到期日（优先）</button>
-          <button class="pc-mode-btn" type="button" data-pc-expiry-mode="calc" aria-pressed="false">只有生产日期和保质期</button>
+          <button class="pc-mode-btn is-active" type="button" data-pc-expiry-mode="direct" aria-pressed="true">包装写了到期日</button>
+          <button class="pc-mode-btn" type="button" data-pc-expiry-mode="calc" aria-pressed="false">按生产日期推算</button>
         </div>
 
         <!-- 1A. 包装写了到期日 -->
         <div class="pc-subpane" data-pc-expiry-pane="direct">
-          <p class="pc-intro">直接输入或原样粘贴包装上的到期日（如<strong>保质期至：2026-12-20</strong>、<strong>有效期至：2026年12月20日</strong>）；不从普通批号猜日期。</p>
+          <p class="pc-intro">输入或粘贴包装上的到期日，例如“保质期至：2026-12-20”。不会从批号猜日期。</p>
           <div class="shian-tool-search">
             <input id="pc-expiry-input" type="text" autocomplete="off" placeholder="如 保质期至：2026-12-20 或 20261220" />
             <button class="sw-btn sw-btn-solid" id="pc-expiry-btn" type="button">查到期</button>
           </div>
-          <div class="sw-samples" style="margin:0;">
-            <span>快速填入：</span>
-            <button class="sw-text-btn" type="button" data-pc-direct-sample="保质期至：2026-12-20">保质期至：2026-12-20</button>
-            <button class="sw-text-btn" type="button" data-pc-direct-sample="有效期至：2026-12-08">今日到期示例</button>
-            <button class="sw-text-btn" type="button" data-pc-direct-sample="保质期到期日：2026-10-01">已过期示例</button>
+          <div class="sw-samples">
+            <span>示例</span>
+            <button class="sw-text-btn" type="button" data-pc-direct-sample="保质期至：2026-12-20">保质期至 2026-12-20</button>
+            <button class="sw-text-btn" type="button" data-pc-direct-sample="@today">今天到期</button>
+            <button class="sw-text-btn" type="button" data-pc-direct-sample="保质期到期日：2026-10-01">已过期</button>
           </div>
         </div>
 
         <!-- 1B. 只有生产日期和保质期 -->
         <div class="pc-subpane" data-pc-expiry-pane="calc" hidden>
-          <p class="pc-intro">包装未写到期日时，输入<strong>生产日期</strong>与<strong>保质期</strong>推算到期日（结果显示起算口径，靠近边界请核实包装实物）。</p>
+          <p class="pc-intro">包装没写到期日时，用生产日期和保质期推算。临近到期请以包装实物为准。</p>
           <div class="pc-form-grid">
             <label class="pc-field">
-              <span>生产日期（如 20260601）</span>
+              <span>生产日期</span>
               <input id="pc-prod-date" type="text" autocomplete="off" placeholder="如 2026-06-01 或 20260601" />
             </label>
             <label class="pc-field">
-              <span>保质期数值</span>
+              <span>保质期</span>
               <input id="pc-shelf-val" type="number" min="1" max="3650" step="1" placeholder="如 180 或 9" />
             </label>
             <label class="pc-field">
@@ -118,12 +118,12 @@ export function packCheckMarkup(context: PackContext) {
               <button class="sw-btn sw-btn-solid" id="pc-shelf-btn" type="button">推算到期日</button>
             </div>
           </div>
-          <div class="sw-samples" style="margin:0;">
-            <span>快速试算：</span>
-            <button class="sw-text-btn" type="button" data-pc-shelf-preset="boundary">起算边界示例（剩1天）</button>
-            <button class="sw-text-btn" type="button" data-pc-shelf-preset="near">临期示例（9个月快到期）</button>
-            <button class="sw-text-btn" type="button" data-pc-shelf-preset="fresh">新鲜示例（180天）</button>
-            <button class="sw-text-btn" type="button" data-pc-shelf-preset="expired">已过期示例</button>
+          <div class="sw-samples">
+            <span>示例</span>
+            <button class="sw-text-btn" type="button" data-pc-shelf-preset="boundary">剩 1 天</button>
+            <button class="sw-text-btn" type="button" data-pc-shelf-preset="near">临期</button>
+            <button class="sw-text-btn" type="button" data-pc-shelf-preset="fresh">新鲜</button>
+            <button class="sw-text-btn" type="button" data-pc-shelf-preset="expired">已过期</button>
           </div>
         </div>
 
@@ -132,13 +132,13 @@ export function packCheckMarkup(context: PackContext) {
 
       <!-- Tab 2: SC 食品生产许可证编号本地解读（GB/T 17710 MOD 11,10） -->
       <div class="pc-pane" data-pc-pane="sc" hidden>
-        <p class="pc-intro">输入包装上的 14 位 <strong>SC 编号</strong>，按国家市场监管总局数据规范（GB/T 17710 MOD 11,10）在本地校验末位并解读品类与工厂所在地。</p>
+        <p class="pc-intro">输入包装上的 14 位 SC 编号，在本机校验末位（GB/T 17710），并解读品类和工厂所在地。</p>
         <div class="shian-tool-search">
           <input id="pc-sc-input" type="text" autocomplete="off" placeholder="输入 SC 编号，例如 ${escapeHtml(DEMO_SC_SAMPLES[0].code)}" />
           <button class="sw-btn sw-btn-solid" id="pc-sc-btn" type="button">编号解读</button>
         </div>
-        <div class="sw-samples" style="margin:0;">
-          <span>演示号码（已通过 MOD 11,10 校验）：</span>
+        <div class="sw-samples">
+          <span>示例</span>
           ${scSamplesHtml}
         </div>
         <div id="pc-sc-output"></div>
@@ -146,7 +146,7 @@ export function packCheckMarkup(context: PackContext) {
 
       <!-- Tab 3: 官方抽检自查与直达指引 -->
       <div class="pc-pane" data-pc-pane="inspect" hidden>
-        <p class="pc-intro">自动从当前标签/OCR 提取核对字段（生产日期与批号分开可编辑）。本工具仅在本地生成检索词，实际抽检结果需前往官方抽检页面核对。</p>
+        <p class="pc-intro">从当前标签提取核对字段，可以逐项修改。这里只在本机生成检索词，抽检结果请到官方页面核对。</p>
         <div class="pc-form-grid pc-form-grid-2">
           <label class="pc-field">
             <span>食品名称或品牌</span>
@@ -157,25 +157,25 @@ export function packCheckMarkup(context: PackContext) {
             <input id="pc-ins-spec" type="text" autocomplete="off" placeholder="如 120克 或 330毫升" />
           </label>
           <label class="pc-field">
-            <span>实际生产企业（含受托生产企业）</span>
+            <span>生产企业（含受托生产）</span>
             <input id="pc-ins-producer" type="text" autocomplete="off" placeholder="见包装“受托生产企业/生产者”" />
           </label>
           <label class="pc-field">
-            <span>生产日期（独立可编辑）</span>
+            <span>生产日期</span>
             <input id="pc-ins-date" type="text" autocomplete="off" placeholder="如 2026-06-01" />
           </label>
           <label class="pc-field">
-            <span>生产批号（独立可编辑）</span>
+            <span>生产批号</span>
             <input id="pc-ins-batch" type="text" autocomplete="off" placeholder="如 LOT-A260701" />
           </label>
           <label class="pc-field">
-            <span>SC 编号（可选）</span>
+            <span>SC 编号（选填）</span>
             <input id="pc-ins-sc" type="text" autocomplete="off" placeholder="如 ${escapeHtml(DEMO_SC_SAMPLES[0].code)}" />
           </label>
         </div>
         <div class="sw-row pc-ins-primary-actions">
           <button class="sw-btn sw-btn-solid" id="pc-copy-producer-btn" type="button">复制生产企业名</button>
-          <a class="sw-btn sw-btn-compare" href="${escapeHtml(SAMR_INSPECTION_URL)}" target="_blank" rel="noopener noreferrer">打开官方抽检系统 ↗</a>
+          <a class="sw-btn" href="${escapeHtml(SAMR_INSPECTION_URL)}" target="_blank" rel="noopener noreferrer">打开官方抽检系统 ↗</a>
           <button class="sw-btn" id="pc-ins-btn" type="button">更新核对清单</button>
         </div>
         <div id="pc-ins-output"></div>
@@ -184,14 +184,14 @@ export function packCheckMarkup(context: PackContext) {
       <!-- Tab 4: 保留原 12 条模拟批次教学演示 -->
       <div class="pc-pane" data-pc-pane="demo" hidden>
         <div class="shian-demo-banner">
-          <strong>教学演示专用：</strong>仅支持下方 ${BATCHES.length} 条虚构演示批次号（SP-20261101-01 至 12），用于演示食品流通批次检验与冷链预警流程，不代表真实市售商品。
+          <strong>教学演示</strong>只支持下方 ${BATCHES.length} 条虚构批次号（SP-20261101-01 至 12），不代表真实商品。
         </div>
         <div class="shian-tool-search">
           <input id="modal-batch-input" type="text" autocomplete="off" placeholder="输入演示批次号，例如 SP-20261104-04" />
           <button class="sw-btn sw-btn-solid" id="modal-batch-btn" type="button">查询</button>
         </div>
-        <div class="sw-samples" style="margin:0;">
-          <span>示例：</span>
+        <div class="sw-samples">
+          <span>示例</span>
           <button class="sw-text-btn" type="button" data-batch-code="SP-20261104-04">SP-20261104-04（待复检）</button>
           <button class="sw-text-btn" type="button" data-batch-code="SP-20261109-09">SP-20261109-09（冷链预警）</button>
           <button class="sw-text-btn" type="button" data-batch-code="SP-20261101-01">SP-20261101-01（检验合格）</button>
@@ -201,7 +201,6 @@ export function packCheckMarkup(context: PackContext) {
         <div id="modal-batch-output"></div>
       </div>
     </div>
-    <div class="modal-bottom"><span>PACK CHECK · GB/T 17710 SC · SAMR TRACE</span><span>LOCAL VERIFY <i>●</i> READY</span></div>
   `;
 }
 
@@ -293,7 +292,7 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
       shelfOutput.innerHTML = `
         <div class="pc-card is-warn">
           <div class="pc-card-head">
-            <span class="pc-badge is-warn">${res.conflict ? "日期冲突 · 待确认" : "待核对"}</span>
+            <span class="pc-badge is-warn">${res.conflict ? "日期冲突，待确认" : "待核对"}</span>
             <strong class="pc-card-title">${escapeHtml(res.error)}</strong>
           </div>
           ${res.rawInput ? `<p class="pc-raw-echo">相关原文：<code>${escapeHtml(res.rawInput)}</code></p>` : ""}
@@ -344,7 +343,7 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
       shelfOutput.innerHTML = `
         <div class="pc-card is-warn">
           <div class="pc-card-head">
-            <span class="pc-badge is-warn">${res.conflict ? "日期冲突 · 待确认" : "待核对"}</span>
+            <span class="pc-badge is-warn">${res.conflict ? "日期冲突，待确认" : "待核对"}</span>
             <strong class="pc-card-title">${escapeHtml(res.error)}</strong>
           </div>
           ${res.rawInput ? `<p class="pc-raw-echo">相关原文：<code>${escapeHtml(res.rawInput)}</code></p>` : ""}
@@ -422,11 +421,11 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
         <div class="pc-local-notice">${escapeHtml(res.localScopeNotice)}</div>
         <div class="pc-card-head">
           <span class="pc-badge ${res.hasWarning ? "is-warn" : "is-ok"}">${res.hasWarning ? "本地校验通过（请核对码段）" : "本地编号解读"}</span>
-          <strong class="pc-card-title">${escapeHtml(res.formatted)} · ${escapeHtml(res.categoryName)}</strong>
+          <strong class="pc-card-title">${escapeHtml(res.formatted)}<small>${escapeHtml(res.categoryName)}</small></strong>
         </div>
         ${warnHtml}
         <dl class="kv">
-          <dt>食品大类（1–3位）</dt><dd>${escapeHtml(res.categoryCode)} · ${escapeHtml(res.categoryName)}</dd>
+          <dt>食品大类（1–3位）</dt><dd>${escapeHtml(res.categoryCode)}（${escapeHtml(res.categoryName)}）</dd>
           <dt>工厂所在地（4–9位）</dt><dd>${escapeHtml(res.originText)}</dd>
           <dt>顺序码（10–13位）</dt><dd>${escapeHtml(res.seqCode)}</dd>
           <dt>末位校验码（第14位）</dt><dd>${escapeHtml(res.checkDigit)}（通过 GB/T 17710 MOD 11,10 校验）</dd>
@@ -562,8 +561,11 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
 
     const directSample = target.closest<HTMLElement>("[data-pc-direct-sample]");
     if (directSample?.dataset.pcDirectSample) {
+      const value = directSample.dataset.pcDirectSample;
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       setExpiryMode("direct");
-      runDirectExpiry(directSample.dataset.pcDirectSample);
+      runDirectExpiry(value === "@today" ? `有效期至：${today}` : value);
       return;
     }
 
@@ -665,11 +667,12 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
     }
     if (!sourceStatus) return;
     const source = context.sources.find((item) => item.key === selectedKey);
+    // 按钮的按下状态已说明用的是哪款；只在需要提醒时写一句。
     sourceStatus.textContent = undecided
-      ? "可以选一款食品自动填入，或选择手动输入。"
-      : source
-        ? `已用「${source.label}」的标签自动填入，下面的内容都可以修改。${source.note === "已确认" ? "" : "这段文字还没核对，请留意日期和编号是否识别正确。"}`
-        : "手动输入，没有带入任何食品的标签。";
+      ? "选一款食品自动填入，或手动输入。"
+      : source && source.note !== "已确认"
+        ? "这段文字还没核对，请留意日期和编号是否识别正确。"
+        : "";
   };
 
   root.addEventListener("click", (event) => {
@@ -698,7 +701,7 @@ export function bindPackCheck(root: HTMLElement, context: PackContext) {
 export function refModalMarkup() {
   const categories = ["全部", "防腐剂", "甜味剂", "抗氧化剂", "酸度调节剂", "增稠剂", "乳化剂", "着色剂", "增味剂", "膨松剂"];
   return `
-    <h2>GB 2760 LEDGER<small>食品添加剂与模拟批次核对库</small></h2>
+    <h2 class="pc-modal-heading">核对库<small>食品添加剂（GB 2760-2024）与模拟批次</small></h2>
     <div class="shian-tool-panel">
       <div class="shian-tool-search">
         <input id="modal-ref-search" type="search" autocomplete="off" placeholder="搜索 ${ADDITIVES.length} 种添加剂名称、别名、功能或条款" />
@@ -711,13 +714,12 @@ export function refModalMarkup() {
         <thead><tr><th>名称</th><th>功能</th><th>GB 2760-2024 条款与适用举例</th></tr></thead>
         <tbody id="modal-ref-additives"></tbody>
       </table>
-      <h3 style="margin:12px 0 0;font-size:14px;letter-spacing:0.06em;">模拟批次台账（${BATCHES.length} 条 · 点击批次号直接查询）</h3>
+      <h3 class="shian-tool-subhead">模拟批次<small>点批次号可直接查询</small></h3>
       <table class="shian-tool-table">
         <thead><tr><th>批次号</th><th>食品名称</th><th>生产日期</th><th>检验状态</th></tr></thead>
         <tbody id="modal-ref-batches"></tbody>
       </table>
     </div>
-    <div class="modal-bottom"><span>GB 2760-2024 · ${ADDITIVES.length} ADDITIVES / ${BATCHES.length} BATCHES</span><span>FOOD SAFETY DATABASE <i>●</i> READY</span></div>
   `;
 }
 

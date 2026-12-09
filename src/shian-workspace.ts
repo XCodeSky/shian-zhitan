@@ -2,10 +2,11 @@
 //
 // 工作台一次只处理“当前食品”这一条记录（见 src/shian/food-session.js）：照片、文本框草稿、
 // 已确认版本和手填净含量都挂在这条记录上，报告、导出和带入对比只读已确认版本。
-// 换新图、粘贴文字、点示例或从三维档案带入样本都会换一条新记录，旧食品的识别结果因此写不进来；
+// 换新图、粘贴文字、选示例或从三维档案带入样本都会换一条新记录，旧食品的识别结果因此写不进来；
 // 补拍同一食品沿用原记录，识别出的文字追加在原文字后面。
 // 包装核验与 GB 2760 弹窗的界面在 src/shian-modals.ts。
 
+import "./shian-tokens.css";
 import "./shian-workspace.css";
 import { analyzeLabel } from "./shian/engine.js";
 import {
@@ -28,7 +29,7 @@ import { buildGoalInsights } from "./shian/insights.js";
 import { parseNutrientMeasurement } from "./shian/nutrition-math.js";
 import { decodeOcrImage, pendingOcrJobs, runBrowserOcr } from "./shian/ocr.js";
 import { createPhotoPreview } from "./shian/photo.js";
-import { escapeHtml, renderAnalysis, renderGoalBar, renderInsights } from "./shian/render.js";
+import { escapeHtml, renderAnalysis, renderGoalBar, renderInsights, renderSummaryList } from "./shian/render.js";
 import { buildPortionReportSection, buildReportText, sourceDescription } from "./shian/report.js";
 import { SurfaceTransition } from "./ui-transitions";
 
@@ -78,7 +79,7 @@ export function getSampleTextByTitle(title: string): string | null {
 }
 
 function buildQuickBadgesHtml(analysis: any): string {
-  const badges: Array<{ tone: "danger" | "warn" | "ok" | "info" | "neutral"; text: string }> = [];
+  const badges: Array<{ tone: "danger" | "warn" | "ok" | "neutral"; text: string }> = [];
 
   // 1. 过敏原结论（不把「未识别到」渲染为绿色安全通过）
   const confirmed = analysis?.allergens?.confirmed ?? [];
@@ -86,29 +87,18 @@ function buildQuickBadgesHtml(analysis: any): string {
   const uncertain = analysis?.allergens?.uncertain ?? [];
   const otherDeclared = analysis?.allergens?.other_declared ?? [];
   const shortName = (entry: any) => String(entry?.short || entry?.category || "").replace(/及其制品$/, "");
+  // 语气只用颜色和圆点区分，不再加 ⚠ ⚡ ★ 等符号。
   if (confirmed.length > 0) {
-    badges.push({
-      tone: "danger",
-      text: `⚠ 明确含过敏原：${confirmed.map(shortName).join("、")}`,
-    });
+    badges.push({ tone: "danger", text: `明确含过敏原：${confirmed.map(shortName).join("、")}` });
   }
   if (possible.length > 0) {
-    badges.push({
-      tone: "warn",
-      text: `⚡ 可能含过敏原：${possible.map(shortName).join("、")}`,
-    });
+    badges.push({ tone: "warn", text: `可能含过敏原：${possible.map(shortName).join("、")}` });
   }
   if (uncertain.length > 0) {
-    badges.push({
-      tone: "warn",
-      text: `？来源待核对：${uncertain.map(shortName).join("、")}`,
-    });
+    badges.push({ tone: "warn", text: `来源待核对：${uncertain.map(shortName).join("、")}` });
   }
   if (otherDeclared.length > 0) {
-    badges.push({
-      tone: "warn",
-      text: `⚡ 八类外提示：${otherDeclared.map((x: any) => x.name).join("、")}`,
-    });
+    badges.push({ tone: "warn", text: `八类外提示：${otherDeclared.map((x: any) => x.name).join("、")}` });
   }
   if (!confirmed.length && !possible.length && !uncertain.length && !otherDeclared.length) {
     badges.push({ tone: "neutral", text: "未识别到过敏原提示（不能据此判断不含）" });
@@ -132,31 +122,31 @@ function buildQuickBadgesHtml(analysis: any): string {
       const val = meas.canonicalAmount * scaleTo100;
       if (item === "糖") {
         if (meas.isLabeledZero) badges.push({ tone: "ok", text: "标示 0 糖" });
-        else if (val <= 5) badges.push({ tone: "ok", text: `低糖 (${row.value})` });
-        else if (!meas.comparator && val >= 15) badges.push({ tone: "danger", text: `⚠ 含糖偏高 (${row.value})` });
+        else if (val <= 5) badges.push({ tone: "ok", text: `低糖（${row.value}）` });
+        else if (!meas.comparator && val >= 15) badges.push({ tone: "danger", text: `含糖偏高（${row.value}）` });
       } else if (item === "钠") {
-        if (!meas.comparator && val >= 800) badges.push({ tone: "danger", text: `⚠ 高钠 (${row.value})` });
-        else if (!meas.comparator && val >= 400) badges.push({ tone: "warn", text: `⚡ 钠偏高 (${row.value})` });
-        else if (val <= 120) badges.push({ tone: "ok", text: `低钠 (${row.value})` });
+        if (!meas.comparator && val >= 800) badges.push({ tone: "danger", text: `高钠（${row.value}）` });
+        else if (!meas.comparator && val >= 400) badges.push({ tone: "warn", text: `钠偏高（${row.value}）` });
+        else if (val <= 120) badges.push({ tone: "ok", text: `低钠（${row.value}）` });
       } else if (item === "蛋白质") {
-        if (!meas.comparator && val >= 12) badges.push({ tone: "info", text: `★ 高蛋白 (${row.value})` });
+        if (!meas.comparator && val >= 12) badges.push({ tone: "ok", text: `高蛋白（${row.value}）` });
       }
     }
   }
   if (table?.consistencyWarnings?.length) {
-    badges.push({ tone: "danger", text: "⚠ 营养表数值矛盾待核对" });
+    badges.push({ tone: "danger", text: "营养表数值矛盾待核对" });
   }
 
   // 3. 添加剂结论
   const ledger: any[] = analysis?.ledger_additives ?? [];
   const others: string[] = analysis?.out_of_ledger_additives ?? [];
   if (ledger.some((a) => a.processUncertain)) {
-    badges.push({ tone: "warn", text: "⚡ 含工艺待核对添加剂" });
+    badges.push({ tone: "warn", text: "含工艺待核对添加剂" });
   }
   if (ledger.length > 0) {
-    badges.push({ tone: "neutral", text: `已核对 ${ledger.length} 种国标添加剂` });
+    badges.push({ tone: "neutral", text: `已核对 ${ledger.length} 种添加剂` });
   } else if (others.length === 0) {
-    badges.push({ tone: "ok", text: "✓ 未识别到食品添加剂" });
+    badges.push({ tone: "ok", text: "未识别到食品添加剂" });
   }
 
   return badges
@@ -212,7 +202,9 @@ const GOAL_LABELS: Record<string, string> = {
   allergen: "查过敏原",
 };
 
-const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** 系统“减少动态效果”或站内关闭了界面过渡（src/main.ts 写在根节点上）时，滚动和出现都直接到位。 */
+export const calmMotion = () =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.shianMotion === "reduced";
 
 /** 底层错误已经提示了可以粘贴文字时，不再重复追加。 */
 const withTextHint = (message: string, hint: string) =>
@@ -270,8 +262,10 @@ function collectWorkspaceElements(root: HTMLElement) {
     grid: q("sw-grid"),
     fileInput: q<HTMLInputElement>("sw-fileInput"),
     appendPhotoBtn: q<HTMLButtonElement>("sw-appendPhotoBtn"),
+    sampleSelect: q<HTMLSelectElement>("sw-sampleSelect"),
     flow: q("sw-flow"),
     flowFood: q("sw-flowFood"),
+    flowState: q("sw-flowState"),
     flowText: q("sw-flowText"),
     flowError: q("sw-flowError"),
     flowActions: q("sw-flowActions"),
@@ -279,12 +273,10 @@ function collectWorkspaceElements(root: HTMLElement) {
     previewName: q("sw-previewName"),
     photoModeBadge: q("sw-photoModeBadge"),
     startOcrBtn: q<HTMLButtonElement>("sw-startOcrBtn"),
-    appendSideBtn: q<HTMLButtonElement>("sw-appendSideBtn"),
     ocrProgressWrap: q("sw-ocrProgressWrap"),
     ocrProgressText: q("sw-ocrProgressText"),
     ocrProgressBar: q("sw-ocrProgressBar"),
     labelInput: q<HTMLTextAreaElement>("sw-labelInput"),
-    analyzeBtn: q<HTMLButtonElement>("sw-analyzeBtn"),
     previous: q("sw-previous"),
     previousDetails: q<HTMLDetailsElement>("sw-previousDetails"),
     previousSummary: q("sw-previousSummary"),
@@ -298,7 +290,6 @@ function collectWorkspaceElements(root: HTMLElement) {
       source: q("sw-resultSource"),
       goalBar: q("sw-goalBar"),
       insightPanel: q("sw-insightPanel"),
-      summary: q("sw-resultSummary"),
       allergens: q("sw-allergenContent"),
       ingredients: q("sw-ingredientContent"),
       additives: q("sw-additiveContent"),
@@ -399,66 +390,56 @@ export class ShianWorkspace {
   }
 
   private markup() {
-    const samples = SAMPLE_BUTTONS.map(
-      ([key, label]) => `<button class="sw-text-btn" type="button" data-sw-sample="${key}">${label}</button>`,
-    ).join("");
+    const samples = SAMPLE_BUTTONS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
+    // 每个操作只出现一次：顶部是去别的界面，输入行开始一款食品，输入区下方的操作栏是当前食品的下一步。
     return `
       <div class="sw-shell">
         <header class="sw-topbar">
-          <div class="sw-brand-row">
-            <span class="sw-brand-cn">食安智探</span>
-            <span class="sw-brand-en">SHIAN · ZHITAN // LABEL WORKBENCH</span>
-          </div>
-          <nav class="sw-top-actions" aria-label="工作台导航">
-            <button class="sw-btn sw-btn-compare" type="button" data-sw-nav="compare">⇄ 双品对比</button>
-            <button class="sw-btn" type="button" data-sw-nav="batch">包装核验 / 溯源</button>
-            <button class="sw-btn" type="button" data-sw-nav="ref">GB 2760 核对库</button>
-            <button class="sw-btn sw-btn-accent" type="button" data-sw-nav="archive">进入三维档案阵列 →</button>
+          <span class="sw-brand">食安智探</span>
+          <nav class="sw-nav" aria-label="工作台导航">
+            <button class="sw-nav-btn" type="button" data-sw-nav="compare">双品对比</button>
+            <button class="sw-nav-btn" type="button" data-sw-nav="batch">包装核验</button>
+            <button class="sw-nav-btn" type="button" data-sw-nav="ref">核对库</button>
+            <button class="sw-nav-btn sw-nav-exit" type="button" data-sw-nav="archive">三维档案<span aria-hidden="true">→</span></button>
           </nav>
         </header>
 
         <div class="sw-intro">
-          <div class="sw-eyebrow">OPTICAL INSPECTION / STEP 01</div>
           <h1 id="sw-title" tabindex="-1">拍照识图与配料表解读</h1>
-          <p class="sw-lead">拍下食品包装背面的配料表与营养成分表，或直接粘贴文字。照片只在本机浏览器里识别，不会上传。</p>
+          <p class="sw-lead">拍下包装背面的配料表和营养成分表，或直接粘贴文字。照片只在本机识别，不会上传。</p>
           <div class="sw-actions">
             <button class="sw-btn sw-btn-solid" id="sw-uploadZone" type="button">拍照或选图</button>
             <button class="sw-btn" id="sw-pasteBtn" type="button">粘贴文字</button>
-            <button class="sw-btn" id="sw-appendPhotoBtn" type="button">补拍同一食品</button>
+            <button class="sw-btn" id="sw-appendPhotoBtn" type="button" hidden>补拍同一食品</button>
             <input type="file" id="sw-fileInput" accept="image/*,.heic,.heif" capture="environment" hidden />
-          </div>
-          <div class="sw-samples">
-            <span>示例：</span>
-            ${samples}
-            <button class="sw-text-btn" type="button" id="sw-sampleImageBtn">示例包装照片</button>
+            <label class="sw-sample-pick">
+              <span>示例</span>
+              <select id="sw-sampleSelect" aria-label="载入示例">
+                <option value="">选一个试试</option>
+                ${samples}
+                <option value="image">示例包装照片（识图演示）</option>
+              </select>
+            </label>
           </div>
         </div>
 
-        <section class="sw-flow" id="sw-flow" aria-label="当前食品与下一步">
-          <div class="sw-flow-main">
-            <p class="sw-flow-food" id="sw-flowFood"></p>
-            <p class="sw-flow-text" id="sw-flowText" aria-live="polite"></p>
-            <p class="sw-flow-error" id="sw-flowError" role="alert" hidden></p>
-          </div>
-          <div class="sw-flow-actions" id="sw-flowActions"></div>
-        </section>
-
         <div class="sw-grid" id="sw-grid">
-          <div class="sw-box" id="sw-previewWrap" hidden>
+          <div class="sw-box sw-photo" id="sw-previewWrap" hidden>
             <div class="sw-box-head">
-              <span class="sw-box-title">PHOTO / 包装照片</span>
+              <span class="sw-box-title">包装照片</span>
               <span class="sw-box-meta" id="sw-previewName"></span>
             </div>
-            <div class="sw-photo-mode-bar" id="sw-photoModeBadge"></div>
+            <p class="sw-photo-mode-bar" id="sw-photoModeBadge" hidden></p>
             <div class="sw-canvas-frame">
               <canvas id="sw-previewCanvas" role="img" aria-label="包装照片预览"></canvas>
             </div>
-            <p class="sw-status" id="sw-cropStatus" role="status">将识别整张照片。</p>
-            <div class="sw-row">
-              <button class="sw-btn sw-btn-solid" id="sw-startOcrBtn" type="button">识别文字</button>
-              <button class="sw-btn" id="sw-cropToggleBtn" type="button" aria-pressed="false">框选区域</button>
-              <button class="sw-btn" id="sw-appendSideBtn" type="button">补拍同一食品</button>
-              <button class="sw-text-btn" id="sw-resetCropBtn" type="button" hidden>恢复整张照片</button>
+            <div class="sw-photo-tools">
+              <p class="sw-status" id="sw-cropStatus" role="status">将识别整张照片。</p>
+              <div class="sw-photo-buttons">
+                <button class="sw-text-btn" id="sw-cropToggleBtn" type="button" aria-pressed="false">框选区域</button>
+                <button class="sw-text-btn" id="sw-resetCropBtn" type="button" hidden>恢复整张照片</button>
+                <button class="sw-text-btn" id="sw-startOcrBtn" type="button" hidden>重新识别</button>
+              </div>
             </div>
             <div class="sw-progress" id="sw-ocrProgressWrap" hidden>
               <p class="sw-status" id="sw-ocrProgressText">正在本机识别照片文字…</p>
@@ -466,18 +447,22 @@ export class ShianWorkspace {
             </div>
           </div>
 
-          <div class="sw-box">
+          <div class="sw-box sw-text">
             <div class="sw-box-head">
-              <label class="sw-box-title" for="sw-labelInput">LABEL TEXT / 标签文字</label>
-              <span class="sw-box-meta">本地解析，Ctrl+Enter 解读</span>
+              <label class="sw-box-title" for="sw-labelInput">标签文字</label>
             </div>
-            <textarea class="sw-textarea" id="sw-labelInput" spellcheck="false" placeholder="粘贴或输入包装上的配料表、致敏提示和营养成分表"></textarea>
-            <div class="sw-row">
-              <button class="sw-btn sw-btn-solid" id="sw-analyzeBtn" type="button">开始解读</button>
-              <button class="sw-text-btn" id="sw-clearBtn" type="button">清空当前食品</button>
-            </div>
+            <textarea class="sw-textarea" id="sw-labelInput" spellcheck="false" aria-keyshortcuts="Control+Enter" placeholder="粘贴或输入包装上的配料表、致敏提示和营养成分表"></textarea>
           </div>
         </div>
+
+        <section class="sw-flow" id="sw-flow" aria-label="当前食品与下一步" hidden>
+          <div class="sw-flow-main">
+            <p class="sw-flow-food" id="sw-flowFood"></p>
+            <p class="sw-flow-status" aria-live="polite"><span class="sw-flow-state" id="sw-flowState"></span><span class="sw-flow-text" id="sw-flowText"></span></p>
+            <p class="sw-flow-error" id="sw-flowError" role="alert" hidden></p>
+          </div>
+          <div class="sw-flow-actions" id="sw-flowActions"></div>
+        </section>
 
         <section class="sw-previous" id="sw-previous" hidden>
           <details class="sw-stale-report" id="sw-previousDetails">
@@ -487,34 +472,22 @@ export class ShianWorkspace {
         </section>
 
         <section class="sw-result" id="sw-labelResult" aria-label="解读结果">
-          <div class="sw-result-head">
-            <div>
-              <h2>解读结果 · INSPECTION REPORT</h2>
-              <p class="sw-result-food" id="sw-resultFood"></p>
-              <span class="sw-box-meta" id="sw-resultSource"></span>
-            </div>
-            <button class="sw-btn sw-btn-compare" type="button" data-sw-flow="compare">用这款和另一款比</button>
-          </div>
+          <header class="sw-result-head">
+            <h2 class="sw-result-food" id="sw-resultFood"></h2>
+            <p class="sw-result-source" id="sw-resultSource"></p>
+          </header>
           <p class="sw-stale-banner" id="sw-staleBanner" role="status" hidden></p>
-          <div class="sw-quick-badges" id="sw-quickBadges" aria-label="核心结论速览"></div>
-          <div class="goal-bar" id="sw-goalBar" role="group" aria-label="你的关注点"></div>
+          <div class="sw-quick-badges" id="sw-quickBadges" aria-label="核心结论"></div>
+          <div class="goal-bar" id="sw-goalBar" role="group" aria-label="你最关心"></div>
           <div class="insight-panel" id="sw-insightPanel"></div>
-          <dl class="summary" id="sw-resultSummary" aria-label="结果摘要"></dl>
 
           <div class="sw-result-sections" id="sw-resultSections">
-            <section class="result-section" data-section="allergen"><h3>01 / 过敏原</h3><div id="sw-allergenContent"></div></section>
-            <section class="result-section" data-section="ingredient"><h3>02 / 配料顺序</h3><div id="sw-ingredientContent"></div></section>
-            <section class="result-section" data-section="additive"><h3>03 / GB 2760 添加剂核对</h3><div id="sw-additiveContent"></div></section>
-            <section class="result-section" data-section="nutrition"><h3>04 / 营养成分</h3><div id="sw-nutritionContent"></div></section>
+            <section class="result-section" data-section="allergen"><h3>过敏原</h3><div id="sw-allergenContent"></div></section>
+            <section class="result-section" data-section="ingredient"><h3>配料顺序</h3><div id="sw-ingredientContent"></div></section>
+            <section class="result-section" data-section="additive"><h3>添加剂核对</h3><div id="sw-additiveContent"></div></section>
+            <section class="result-section" data-section="nutrition"><h3>营养成分</h3><div id="sw-nutritionContent"></div></section>
           </div>
-
-          <div class="sw-row sw-result-foot">
-            <button class="sw-btn sw-btn-compare" type="button" data-sw-flow="compare">用这款和另一款比</button>
-            <button class="sw-btn" type="button" data-sw-flow="export">导出文字报告 ↓</button>
-            <button class="sw-btn" type="button" data-sw-flow="packcheck">查保质期 / SC 编号</button>
-            <button class="sw-btn sw-btn-accent" type="button" data-sw-nav="archive">进入三维档案阵列 →</button>
-          </div>
-          <p class="sw-status" id="sw-disclaimerBox"></p>
+          <p class="sw-disclaimer" id="sw-disclaimerBox"></p>
         </section>
       </div>
     `;
@@ -533,18 +506,18 @@ export class ShianWorkspace {
       const flow = target.closest<HTMLElement>("[data-sw-flow]");
       if (flow) {
         this.runFlowAction(flow.dataset.swFlow || "", flow);
-        return;
       }
-      const sample = target.closest<HTMLElement>("[data-sw-sample]");
-      if (sample && SAMPLES[sample.dataset.swSample || ""]) this.loadSample(SAMPLES[sample.dataset.swSample!], "sample");
     });
 
     this.q("sw-uploadZone").addEventListener("click", () => this.pickPhoto("new"));
     this.els.appendPhotoBtn.addEventListener("click", () => this.pickPhoto("append"));
-    this.els.appendSideBtn.addEventListener("click", () => this.pickPhoto("append"));
     this.q("sw-pasteBtn").addEventListener("click", () => this.startTextFood());
-    this.q("sw-sampleImageBtn").addEventListener("click", () => {
-      void this.loadPhoto(loadSampleImage, "教学示例包装图（合成测试图，非实物）", "new");
+    this.els.sampleSelect.addEventListener("change", () => {
+      const key = this.els.sampleSelect.value;
+      // 选完立即回到提示项，同一个示例可以再选一次。
+      this.els.sampleSelect.value = "";
+      if (key === "image") void this.loadPhoto(loadSampleImage, "教学示例包装图（合成测试图，非实物）", "new");
+      else if (SAMPLES[key]) this.loadSample(SAMPLES[key], "sample");
     });
     fileInput.addEventListener("change", () => {
       const file = fileInput.files?.[0];
@@ -553,8 +526,6 @@ export class ShianWorkspace {
       if (file) void this.loadPhoto(() => decodeOcrImage(file), file.name || "包装照片", mode);
     });
     this.els.startOcrBtn.addEventListener("click", () => void this.recognize());
-    this.els.analyzeBtn.addEventListener("click", () => this.confirm());
-    this.q("sw-clearBtn").addEventListener("click", () => this.clearFood());
     labelInput.addEventListener("input", () => this.onDraftInput());
     labelInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -622,17 +593,14 @@ export class ShianWorkspace {
   }
 
   private runFlowAction(action: string, trigger: HTMLElement) {
-    if (action === "photo") this.pickPhoto("new");
-    else if (action === "paste") this.startTextFood();
-    else if (action === "recognize") void this.recognize();
+    if (action === "recognize") void this.recognize();
     else if (action === "text") this.useTextInstead();
     else if (action === "confirm") this.confirm();
-    else if (action === "focus") this.focusText();
     else if (action === "revert") this.revertDraft();
     else if (action === "discard") this.discardAppend();
     else if (action === "compare") this.openCompare(trigger);
     else if (action === "export") this.exportReport();
-    else if (action === "packcheck") this.callbacks.onOpenPackCheck(trigger);
+    else if (action === "clear") this.clearFood();
   }
 
   // ---------------------------------------------------------------------------
@@ -641,7 +609,7 @@ export class ShianWorkspace {
 
   /** 换一款新食品。当前食品已有报告时，把它收进“上一个食品”的摘要，和新食品隔开。 */
   private beginFood(init: Parameters<typeof createFood>[0]) {
-    if (this.food.confirmed) this.stashPrevious(this.food.confirmed.name);
+    if (this.food.confirmed) this.stashPrevious(this.food.confirmed);
     this.food = createFood(init);
     this.appendStack = [];
     this.portionAmount = null;
@@ -650,13 +618,14 @@ export class ShianWorkspace {
     this.renderReport();
   }
 
-  private stashPrevious(name: string) {
+  private stashPrevious(confirmed: ConfirmedFood) {
+    const name = confirmed.name;
     this.previous = { name };
-    this.els.previousSummary.textContent = `上一个食品：${name}（点开查看摘要）`;
+    this.els.previousSummary.textContent = `上一个食品：${name}`;
     this.els.previousBody.innerHTML = `
       <p class="sw-stale-note">以下只对应上一个食品「${escapeHtml(name)}」。</p>
-      <div class="sw-quick-badges">${this.els.quickBadges.innerHTML}</div>
-      <dl class="summary">${this.els.resultElements.summary.innerHTML}</dl>
+      <div class="sw-quick-badges">${buildQuickBadgesHtml(confirmed.analysis)}</div>
+      <dl class="summary">${renderSummaryList(confirmed.analysis)}</dl>
     `;
     this.els.previousDetails.open = false;
   }
@@ -721,13 +690,26 @@ export class ShianWorkspace {
       food.error = withTextHint(error?.message || "无法读取图片。", "可以换一张照片，或直接粘贴文字。");
     }
     this.sync();
-    if (food.photoState === "ready") this.els.previewWrap.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    if (food.photoState === "ready") this.els.previewWrap.scrollIntoView({ block: "nearest", behavior: calmMotion() ? "auto" : "smooth" });
   }
 
   private async recognize() {
     const food = this.food;
     const image = this.preview.image;
     if (!image || food.photoState === "loading" || food.photoState === "recognizing") return;
+    // 重新识别补拍照片时要替换它上次追加的那段；补拍之前的文字也改过时，无法确定替换哪一段。
+    const draft = food.draft.trim();
+    if (
+      food.photoMode === "append" &&
+      food.currentPhotoUsed &&
+      food.lastRecognized &&
+      !draft.endsWith(food.lastRecognized) &&
+      !draft.startsWith(food.appendBase)
+    ) {
+      food.error = "补拍之前的文字也改过了，无法确定要替换哪一段。请先撤销修改，再重新识别这张照片。";
+      this.sync();
+      return;
+    }
     const ticket = issueTicket(food, "ocr", { mode: food.photoMode });
     food.photoState = "recognizing";
     food.error = "";
@@ -858,7 +840,7 @@ export class ShianWorkspace {
     if (food.photoState === "loading" || food.photoState === "recognizing") return;
     const text = food.draft.trim();
     if (!text) {
-      food.error = "请先选择照片、点一个示例，或在文本框里粘贴标签文字。";
+      food.error = "请先拍照、选一个示例，或在文本框里粘贴标签文字。";
       this.sync();
       this.focusText();
       return;
@@ -880,12 +862,15 @@ export class ShianWorkspace {
       name: extractFoodName(text, analysis, "未命名食品"),
       thumb: food.photosUsed > 0 ? thumb : null,
     });
-    this.appendStack = [];
+    // 已识别的补拍随确认一并提交；还没识别的补拍照片保留恢复点，之后仍可放弃，识别结果追加在新确认的文字后面。
+    const pendingAppend = food.photoMode === "append" && food.photoState === "ready" && !food.currentPhotoUsed;
+    this.appendStack = pendingAppend ? this.appendStack.slice(-1) : [];
+    if (pendingAppend) food.appendBase = food.draft.trim();
     this.notice = "";
     this.previous = null;
     this.renderReport();
     this.sync();
-    this.els.result.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    this.els.result.scrollIntoView({ behavior: calmMotion() ? "auto" : "smooth", block: "start" });
   }
 
   private revertDraft() {
@@ -930,7 +915,7 @@ export class ShianWorkspace {
         ? "照片还在识别。识别完成并确认后，再带入对比。"
         : "文本框里的修改还没更新到报告，请先重新解读或撤销修改，再带入对比。";
       this.sync();
-      if (!busy) this.els.analyzeBtn.focus({ preventScroll: true });
+      if (!busy) this.els.flowActions.querySelector<HTMLButtonElement>(".sw-btn-solid")?.focus({ preventScroll: true });
       this.els.flow.scrollIntoView({ block: "nearest" });
       return;
     }
@@ -962,7 +947,7 @@ export class ShianWorkspace {
   private focusText() {
     const input = this.els.labelInput;
     input.focus({ preventScroll: true });
-    input.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    input.scrollIntoView({ block: "center", behavior: calmMotion() ? "auto" : "smooth" });
   }
 
   // ---------------------------------------------------------------------------
@@ -1006,9 +991,15 @@ export class ShianWorkspace {
       rawText: confirmed.text,
     });
     resultElements.source.textContent = this.sourceLine(confirmed);
-    this.els.resultFood.textContent = `食品：${confirmed.name}`;
+    this.els.resultFood.textContent = confirmed.name;
     this.updateSectionOrder();
     result.classList.add("show");
+    if (!calmMotion()) {
+      result.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], {
+        duration: 360,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      });
+    }
   }
 
   private refreshInsights() {
@@ -1024,22 +1015,27 @@ export class ShianWorkspace {
     this.updateSectionOrder();
   }
 
-  private flowContent(stage: FoodStage): { text: string; actions: FlowAction[] } {
+  /** 操作栏内容：状态（短词）、只在需要时出现的一句提示，以及这一步的按钮。 */
+  private flowContent(stage: FoodStage): { state: string; tone: string; text: string; actions: FlowAction[] } {
     const food = this.food;
     switch (stage) {
       case "loading":
-        return { text: "正在载入照片…", actions: [{ action: "text", label: "改用文字输入" }] };
+        return { state: "正在载入照片", tone: "busy", text: "", actions: [{ action: "text", label: "改用文字输入" }] };
       case "photo-ready":
         return food.photoMode === "append"
           ? {
-              text: "补拍的照片已载入。识别后，文字会追加到当前食品的文字后面。",
+              state: "补拍待识别",
+              tone: "idle",
+              text: "识别后，文字接在原来的文字后面。",
               actions: [
-                { action: "recognize", label: "识别补拍的照片", primary: true },
+                { action: "recognize", label: "识别补拍照片", primary: true },
                 { action: "discard", label: "放弃补拍" },
               ],
             }
           : {
-              text: "照片已载入，还没识别。可以先框选配料表和营养成分表区域，再识别文字。",
+              state: "照片待识别",
+              tone: "idle",
+              text: "可以先在照片上框选配料表和营养成分表。",
               actions: [
                 { action: "recognize", label: "识别文字", primary: true },
                 { action: "text", label: "改用文字输入" },
@@ -1047,45 +1043,45 @@ export class ShianWorkspace {
             };
       case "recognizing":
         return {
-          text: "正在本机识别照片文字，完成前文本框暂时不能编辑。",
+          state: "正在识别",
+          tone: "busy",
+          text: "完成前文本框不能编辑。",
           actions: [{ action: "text", label: "改用文字输入" }],
         };
       case "review":
         return {
-          text: "已识别，待核对。请对照照片检查过敏原、数字、单位和净含量，改好后再确认。",
+          state: "待核对",
+          tone: "warn",
+          text: "请对照照片核对过敏原、数字和单位，改好后再确认。",
           actions: [
             { action: "confirm", label: "确认并解读", primary: true },
-            { action: "focus", label: "去核对文字" },
             ...(food.confirmed ? [{ action: "revert", label: "撤销修改" }] : []),
           ],
         };
       case "draft":
-        return { text: "文字还没解读。核对无误后开始解读。", actions: [{ action: "confirm", label: "开始解读", primary: true }] };
+        return { state: "未解读", tone: "idle", text: "", actions: [{ action: "confirm", label: "开始解读", primary: true }] };
       case "confirmed":
         return {
-          text: "已解读。可以导出文字报告，或带入另一款食品做同基准对比。",
+          state: "已解读",
+          tone: "ok",
+          text: "",
           actions: [
             { action: "compare", label: "和另一款比", primary: true },
-            { action: "export", label: "导出文字报告" },
-            { action: "packcheck", label: "查保质期 / SC 编号" },
+            { action: "export", label: "导出报告" },
           ],
         };
       case "stale":
         return {
-          text: "文字已修改，报告还没更新。",
+          state: "报告待更新",
+          tone: "warn",
+          text: "文字改过了，下方报告还是修改前的版本。",
           actions: [
             { action: "confirm", label: "按新文字重新解读", primary: true },
             { action: "revert", label: "撤销修改" },
           ],
         };
       default:
-        return {
-          text: "拍照或选一张包装背面的照片，也可以在文本框里粘贴标签文字，或点一个示例。",
-          actions: [
-            { action: "photo", label: "拍照或选图", primary: true },
-            { action: "paste", label: "粘贴文字" },
-          ],
-        };
+        return { state: "", tone: "idle", text: "", actions: [] };
     }
   }
 
@@ -1109,50 +1105,50 @@ export class ShianWorkspace {
     els.previewName.textContent = food.photo
       ? `${food.photo.label}${food.photoCount > 1 ? `（第 ${food.photoCount} 张）` : ""}`
       : "";
-    els.photoModeBadge.textContent =
-      food.photoMode === "append"
-        ? "补拍同一食品：识别出的文字会追加到当前文字后面。"
-        : "新食品：识别出的文字会替换文本框里的内容。";
-    els.photoModeBadge.classList.toggle("is-append", food.photoMode === "append");
+    // 只在补拍时提示：补拍的文字追加在后面，新照片的文字直接替换，不需要额外说明。
+    els.photoModeBadge.hidden = food.photoMode !== "append";
+    els.photoModeBadge.textContent = "补拍同一食品：识别出的文字接在原来的文字后面。";
+    els.startOcrBtn.hidden = food.photoState !== "recognized";
     els.startOcrBtn.disabled = !hasImage || busy;
-    els.startOcrBtn.textContent = food.photoState === "recognized" ? "重新识别这张照片" : "识别文字";
-    els.appendSideBtn.disabled = busy || !canAppend(food);
-    els.appendPhotoBtn.disabled = busy || !canAppend(food);
+    els.appendPhotoBtn.hidden = !canAppend(food);
+    els.appendPhotoBtn.disabled = busy;
     els.ocrProgressWrap.hidden = !busy;
     this.syncProgress();
 
     els.labelInput.readOnly = stage === "recognizing";
-    els.analyzeBtn.disabled = busy;
-    els.analyzeBtn.textContent =
-      stage === "review" ? "确认并解读" : stage === "stale" ? "按新文字重新解读" : "开始解读";
 
-    const reportStale = Boolean(food.confirmed) && (stage === "stale" || stage === "review");
+    // 过期直接比较文字：报告来自已确认版本，文本框不同就是过期，与当前阶段无关（例如过期后又载入补拍照片）。
+    const reportStale = Boolean(food.confirmed) && food.draft.trim() !== food.confirmed?.text;
     els.result.classList.toggle("is-stale", reportStale);
     els.staleBanner.hidden = !reportStale;
     els.staleBanner.textContent =
-      stage === "review"
-        ? food.photoMode === "append"
-          ? "补拍的照片已识别并追加到文本框，下面仍是追加前的报告。核对后点「确认并解读」更新，或撤销修改。"
-          : "照片已重新识别，文本框里的文字已更新，下面仍是之前的报告。核对后点「确认并解读」更新，或撤销修改。"
-        : "文本框里的文字改过了，下面仍是修改前的报告。点「按新文字重新解读」更新，或撤销修改。";
+      stage === "review" && food.photoMode === "append"
+        ? "这是补拍之前的报告。核对补拍的文字后点「确认并解读」更新。"
+        : "这是修改之前的报告。";
     els.previous.hidden = !this.previous;
 
     const name =
       food.confirmed?.name || extractFoodName(food.draft, null, "") || (food.photo ? `照片「${food.photo.label}」` : "");
-    els.flowFood.textContent = stage === "empty" && !name ? "还没有食品" : `当前食品：${name || "未命名"}`;
-    const { text, actions } = this.flowContent(stage);
+    const { state, tone, text, actions } = this.flowContent(stage);
+    // 还没有食品时不显示操作栏；出错或有提示时才出现。
+    els.flow.hidden = stage === "empty" && !food.error && !this.notice;
+    els.flowFood.textContent = stage === "empty" ? "还没有食品" : name || "未命名食品";
+    els.flowState.textContent = state;
+    els.flowState.hidden = !state;
+    els.flowState.dataset.tone = tone;
     els.flowText.textContent = this.notice ? `${this.notice}${text}` : text;
     els.flowError.textContent = food.error;
     els.flowError.hidden = !food.error;
     els.flow.dataset.stage = stage;
-    const key = `${stage}|${actions.map((action) => action.label).join("|")}`;
+    const all: FlowAction[] = stage === "empty" ? actions : [...actions, { action: "clear", label: "清空" }];
+    const key = `${stage}|${all.map((action) => action.label).join("|")}`;
     if (key !== this.flowKey) {
       this.flowKey = key;
-      els.flowActions.innerHTML = actions
-        .map(
-          (action) =>
-            `<button class="sw-btn${action.primary ? " sw-btn-solid" : ""}" type="button" data-sw-flow="${action.action}">${escapeHtml(action.label)}</button>`,
-        )
+      els.flowActions.innerHTML = all
+        .map((action) => {
+          const cls = action.action === "clear" ? "sw-text-btn" : `sw-btn${action.primary ? " sw-btn-solid" : ""}`;
+          return `<button class="${cls}" type="button" data-sw-flow="${action.action}">${escapeHtml(action.label)}</button>`;
+        })
         .join("");
     }
   }

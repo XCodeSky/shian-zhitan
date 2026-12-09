@@ -10,5 +10,6 @@ export function buildReportText(
   },
 ): string;
 export function describeAllergen(entry: any): string;
+export function shortCategory(category: string): string;
 export function sourceDescription(sourceMode: string): string;
 export function buildPortionReportSection(info: any, goalLabel?: string): { title: string; lines: string[] };

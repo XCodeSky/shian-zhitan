@@ -94,8 +94,8 @@ $("#stage").innerHTML = `
   <header class="brand">${brandHeading}</header>
   <nav class="system-nav" aria-label="系统导航">
     <button data-action="workspace">拍照解读</button>
-    <button data-action="compare" class="nav-compare-pill">⇄ 双品对比</button>
-    <button data-action="batch">批次溯源（演示）</button>
+    <button data-action="compare">双品对比</button>
+    <button data-action="batch">包装核验</button>
     <button data-action="ref">核对库</button>
     <button data-action="search"><span class="nav-glyph">⌕</span> 档案检索 <span class="key">/</span></button>
     <button data-action="saved" aria-label="查看收藏档案" title="收藏档案">＋ 已收藏 <span id="saved-count">00</span></button>
@@ -154,10 +154,15 @@ let modal: "search" | "saved" | "settings" | "batch" | "ref" | null = null,
   filter = "全部档案";
 // 食安的三个界面：首页（点阵球）、单品工作台、双品对比，都盖在三维档案之上。
 const reducedSurfaces = () => !motionActive("surfaceTransitions");
-// 界面互切的过渡期（旧界面淡出、新界面还没接管）也算盖着档案，防止按键穿透到背后的阵列。
-let shianSwitching = 0;
+// 工作台或对比页仍盖在档案上：打开中，或淡入、淡出还没结束（根节点还没隐藏）都算，
+// 互切的过渡期因此不会让按键穿透到背后的阵列。直接看界面状态，过渡被打断时也不会留下残余标记。
 function shianSurfaceOpen() {
-  return shianWorkspace.isOpen || shianCompareView.isOpen || shianSwitching > 0;
+  return (
+    shianWorkspace.isOpen ||
+    shianCompareView.isOpen ||
+    !shianWorkspace.root.hidden ||
+    !shianCompareView.root.hidden
+  );
 }
 function shianEntryVisible() {
   return Boolean(shianSphereEntry && !shianSphereEntry.root.hidden);
@@ -172,9 +177,7 @@ function syncStageInert() {
 
 /** 从工作台或对比页进入三维档案：淡出结束后先解除档案的 inert，再切到阵列，焦点落到“查看档案详情”。 */
 function leaveForArchive(surface: { hide: (reduced: boolean, done?: () => void) => void }) {
-  shianSwitching += 1;
   surface.hide(reducedSurfaces(), () => {
-    shianSwitching -= 1;
     syncStageInert();
     setMode("archive");
     if (!modal) $<HTMLElement>(".read-file").focus({ preventScroll: true });
@@ -183,9 +186,7 @@ function leaveForArchive(surface: { hide: (reduced: boolean, done?: () => void) 
 
 const shianCompareView = new ShianCompareView($("#viewport"), {
   onOpenWorkbench: () => {
-    shianSwitching += 1;
     shianCompareView.hide(reducedSurfaces(), () => {
-      shianSwitching -= 1;
       shianWorkspace.show(reducedSurfaces());
       syncStageInert();
     });
@@ -327,6 +328,11 @@ const prefs = {
   colorTheme: storedPrefs.colorTheme === "dark" ? "dark" : "light",
 };
 const motionActive = (key: MotionKey) => motionEnabled(prefs.motion, key);
+// 食安各界面的小动画（报告出现、按钮淡入等）跟随“界面过渡”设置；样式见 src/shian-tokens.css。
+const syncShianMotion = () => {
+  document.documentElement.dataset.shianMotion = motionActive("surfaceTransitions") ? "full" : "reduced";
+};
+syncShianMotion();
 const motionIsReduced = () =>
   Object.values(prefs.motion).every((value) => !value);
 paintTheme(prefs.colorTheme === "dark" ? 1 : 0);
@@ -473,6 +479,7 @@ function effectiveRenderQuality() {
 }
 function savePrefs() {
   saveAudioPrefs();
+  syncShianMotion();
   if (!motionActive("rollingText"))
     rollingTitles.forEach((title) => title.finish());
   if (!motionActive("rollingNumbers"))
@@ -955,11 +962,9 @@ function renderModal() {
   const modalTopTitle =
     modal === "settings"
       ? "SYSTEM PREFERENCES"
-      : modal === "batch"
-        ? "PACKAGE CHECK & TRACE"
-        : modal === "ref"
-          ? "GB 2760 LEDGER"
-          : "ARCHIVE DIRECTORY";
+      : modal === "batch" || modal === "ref"
+        ? ""
+        : "ARCHIVE DIRECTORY";
   const modalExtraClass =
     modal === "settings"
       ? "settings-modal"
@@ -977,7 +982,7 @@ function renderModal() {
           ? refModalMarkup()
           : `<h2>${modal === "saved" ? "SAVED ARCHIVES" : "ARCHIVE INDEX"}<small>${modal === "saved" ? "收藏档案" : "食安档案检索"}</small></h2><div class="search-field"><span>⌕</span><input id="archive-search" type="search" autocomplete="off" placeholder="输入编号、食品名称、添加剂或批次号" aria-label="检索档案"/><span class="key">ESC</span></div><div class="category-filters">${categories.map((c, i) => `<button data-filter="${escapeHtml(c)}" class="${i === 0 ? "active" : ""}">${escapeHtml(c)}</button>`).join("")}</div><div class="result-header"><span>FILE / 档案</span><span>MODULE / 模块</span><span>ACCESS</span></div><div id="search-results" class="search-results"></div><div class="modal-bottom"><span id="result-count"></span><span>FOOD SAFETY DATABASE <i>●</i> CONNECTED</span></div>`;
 
-  $("#modal-root").innerHTML = `<div class="modal-backdrop"><section class="terminal-modal ${modalExtraClass}" role="dialog" aria-modal="true" aria-label="${modalLabel}"><div class="modal-top"><span>SHIAN ZHITAN / ${modalTopTitle}</span><button data-action="close-modal" aria-label="关闭窗口">关闭 <span>×</span></button></div>${bodyHtml}</section></div>`;
+  $("#modal-root").innerHTML = `<div class="modal-backdrop"><section class="terminal-modal ${modalExtraClass}" role="dialog" aria-modal="true" aria-label="${modalLabel}"><div class="modal-top"><span>${modalTopTitle ? `SHIAN ZHITAN / ${modalTopTitle}` : ""}</span><button data-action="close-modal" aria-label="关闭窗口">关闭 <span>×</span></button></div>${bodyHtml}</section></div>`;
   const backdrop = $(".modal-backdrop");
   backdrop.hidden = true;
   const dialog = $(".terminal-modal");
@@ -1172,6 +1177,11 @@ document.addEventListener("click", (e) => {
     savePrefs();
     return;
   }
+  // 关闭弹窗不依赖启动状态：启动完成前从首页打开的包装核验也要能点关闭。
+  if ((e.target as Element).closest('[data-action="close-modal"]')) {
+    if (modal && !modalClosing) closeModal();
+    return;
+  }
   if (!started) return;
   if (modalClosing) return;
   const el = (e.target as Element).closest<HTMLElement>("button");
@@ -1277,9 +1287,10 @@ document.addEventListener("click", (e) => {
     openModal(action, el);
   }
   if (action === "batch") {
-    // 系统导航的「批次溯源（演示）」直接打开模拟批次页，不关联任何食品。
+    // 系统导航的「包装核验」与工作台、对比页同名，打开默认的“查到期”，不关联任何食品；
+    // 模拟批次在弹窗的第四个页签，档案详情里的批次号仍直接跳到该页签并查询。
     el.focus({ preventScroll: true });
-    openPackCheck("archive", el, { tab: "demo" });
+    openPackCheck("archive", el);
   }
   if (action === "workspace") showWorkbench();
   if (action === "compare") {
@@ -1533,7 +1544,17 @@ document.fonts.addEventListener("loadingdone", () =>
 let lastTime = 0,
   frameCount = 0,
   frameStart = performance.now(),
-  fps = 0;
+  fps = 0,
+  coveredSceneAt = 0;
+/**
+ * 工作台或对比页完全盖住三维档案（不透明、过渡已结束）时，背后的场景不必逐帧渲染：
+ * 降到每 0.5 秒更新一次，保持着色器与实例数据就绪；一开始退场（closing）就恢复逐帧。
+ * 场景内部的时间步长有上限，恢复时不会跳变。首页不降频，首页展开进三维档案时场景要一直是热的。
+ */
+function shianCoversStage() {
+  const settled = (root: HTMLElement) => !root.hidden && root.dataset.transition === "open";
+  return (shianWorkspace.isOpen && settled(shianWorkspace.root)) || (shianCompareView.isOpen && settled(shianCompareView.root));
+}
 function frame(ms: number) {
   if (!wallpaperFrame(ms)) {
     requestAnimationFrame(frame);
@@ -1559,8 +1580,11 @@ function frame(ms: number) {
     motionActive("pointerParallax"),
   );
   // The calibrated 2D opening fully covers the scene until array entry.
-  if (!viewer?.isOpen && (!cinema || cinema.time >= 21.9))
+  const sceneDue = !shianCoversStage() || time - coveredSceneAt >= 0.5;
+  if (!viewer?.isOpen && sceneDue && (!cinema || cinema.time >= 21.9)) {
     scene?.update(time, cinema);
+    coveredSceneAt = time;
+  }
   viewer?.update(time);
   if (threeState === "closing" && scene?.presentationHidden) releaseThree();
   playground?.position();

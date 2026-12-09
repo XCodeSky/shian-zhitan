@@ -4,6 +4,7 @@
 // 手填净含量和识别任务都跟着食品走：交换时整条记录一起移动，清空或替换时旧任务作废、
 // 旧图片地址释放。识别出的文字先进草稿，用户确认后才参与对比；报告与导出只用已确认版本。
 
+import "./shian-tokens.css";
 import "./shian-compare-view.css";
 import { analyzeLabel } from "./shian/engine.js";
 import {
@@ -37,8 +38,8 @@ import {
 } from "./shian/nutrition-math.js";
 import { decodeOcrImage, pendingOcrJobs, runBrowserOcr } from "./shian/ocr.js";
 import { escapeHtml } from "./shian/render.js";
-import { describeAllergen } from "./shian/report.js";
-import { downloadText, makeThumbnail, safeFileName, SAMPLES, type FoodSnapshot } from "./shian-workspace";
+import { describeAllergen, shortCategory } from "./shian/report.js";
+import { calmMotion, downloadText, makeThumbnail, safeFileName, SAMPLES, type FoodSnapshot } from "./shian-workspace";
 import { SurfaceTransition } from "./ui-transitions";
 
 type CompareMode = "per100" | "perPack";
@@ -75,6 +76,8 @@ type CompareProfile = {
   possibleAllergens: string[];
   uncertainAllergens: string[];
   otherDeclaredAllergens: string[];
+  /** 页面并排对照用的简短写法：只列类别和触发词；带原文的完整写法用于导出。 */
+  allergenNames: { confirmed: string[]; possible: string[]; uncertain: string[]; other: string[] };
   unmentionedAllergens: string[];
   ledgerAdditives: Array<{ name: string; fn: string; uncertain: boolean }>;
   otherAdditives: string[];
@@ -222,6 +225,14 @@ function extractProfile(
     otherDeclaredAllergens: (analysis?.allergens?.other_declared ?? []).map(
       (x: any) => `${x.name}（${x.level === "confirmed" ? "明确" : "可能"}；原文：“${x.evidence}”）`,
     ),
+    allergenNames: {
+      confirmed: (analysis?.allergens?.confirmed ?? []).map(allergenName),
+      possible: (analysis?.allergens?.possible ?? []).map(allergenName),
+      uncertain: (analysis?.allergens?.uncertain ?? []).map(allergenName),
+      other: (analysis?.allergens?.other_declared ?? []).map(
+        (x: any) => `${x.name}（${x.level === "confirmed" ? "明确" : "可能"}）`,
+      ),
+    },
     unmentionedAllergens: analysis?.allergens?.unmentioned ?? [],
     ledgerAdditives: (analysis?.ledger_additives ?? []).map((a: any) => ({
       name: String(a.processUncertain ? a.token : a.name || a.token),
@@ -234,6 +245,19 @@ function extractProfile(
 
 function fmtMeas(m: any | null, fallback = "未标示"): string {
   return formatMeasurement(m, fallback);
+}
+
+function allergenName(entry: any) {
+  const name = entry?.short || shortCategory(entry?.category);
+  const triggers = entry?.triggers?.length ? entry.triggers.join("、") : "";
+  return triggers && triggers !== name ? `${name}（${triggers}）` : name;
+}
+
+/** 页面差值列较窄：把“标示 0”的长说明换成短说法，导出 TXT 仍用完整说明。 */
+function shortDiff(text: string) {
+  if (text.startsWith("均标示 0")) return "均为 0";
+  if (text.startsWith("含“标示 0”")) return "含标示 0，不排高低";
+  return text;
 }
 
 function metricRiskTone(
@@ -271,7 +295,12 @@ function metricRiskTone(
   return { barCls: "tone-neutral", valCls: "" };
 }
 
-function buildVerdict(a: CompareProfile, b: CompareProfile, goal: string, mode: CompareMode) {
+function buildVerdict(
+  a: CompareProfile,
+  b: CompareProfile,
+  goal: string,
+  mode: CompareMode,
+): { tone: string; title: string; detail: string; basis?: boolean } {
   const canCompareNumbers =
     mode === "per100"
       ? a.canNormalizePer100 && b.canNormalizePer100 && a.unitKind === b.unitKind
@@ -284,15 +313,17 @@ function buildVerdict(a: CompareProfile, b: CompareProfile, goal: string, mode: 
       if (b.confirmedNet === null) missing.push(`「${b.title}」`);
       return {
         tone: "warn",
+        basis: true,
         title: "整包/整瓶对比需先确认净含量",
         detail: missing.length
-          ? `${missing.join("、")}未标出净含量，系统不猜测一包/一瓶重量。请在对应食品栏填入净含量，或切换为「按每 100g/mL 同基准」对比。`
+          ? `${missing.join("、")}未标出净含量，系统不猜测一包/一瓶重量。请在对应食品栏填入净含量，或切换为「每 100 g/mL」对比。`
           : "原表基准未包含克/毫升重量，无法可靠换算整包用量，请核对原表基准。",
       };
     }
     if (!a.canNormalizePer100 || !b.canNormalizePer100) {
       return {
         tone: "warn",
+        basis: true,
         title: "当前基准无法直接换算到每 100g/mL",
         detail: `食品 A 原表为「${a.benchmark}」，食品 B 原表为「${b.benchmark}」，缺少克/毫升换算基准，以下仅列出各原表或可核对项。`,
       };
@@ -300,8 +331,9 @@ function buildVerdict(a: CompareProfile, b: CompareProfile, goal: string, mode: 
     if (a.unitKind !== b.unitKind) {
       return {
         tone: "warn",
+        basis: true,
         title: "两款单位不同（每 100g vs 每 100mL），无法直接同基准比高低",
-        detail: `「${a.title}」按${a.unitKind === "g" ? "每 100g" : "每 100mL"}计量，「${b.title}」按${b.unitKind === "g" ? "每 100g" : "每 100mL"}计量，不同物理单位不可直接画等号；如均已确认净含量，可切换「按整包/整瓶实际摄入」对比。`,
+        detail: `「${a.title}」按${a.unitKind === "g" ? "每 100 g" : "每 100 mL"}计量，「${b.title}」按${b.unitKind === "g" ? "每 100 g" : "每 100 mL"}计量，不同物理单位不能直接比较；两款都有净含量时，可以改按「整包 / 整瓶」对比。`,
       };
     }
   }
@@ -440,7 +472,7 @@ export function playRhineCompareScan(viewport: HTMLElement, reduced = false): Pr
         </g>
       </svg>
       <div class="sc-scan-label" id="sc-scan-label">CALIBRATING COMPARISON MATRIX</div>
-      <div class="sc-scan-sub">SHIAN ZHITAN // 轻触跳过</div>
+      <div class="sc-scan-sub">轻触跳过</div>
     </div>
   `;
 
@@ -499,7 +531,7 @@ type MetricRow = {
   limitB: string;
 };
 
-type BasisTip = { text: string; tone: "danger" | "info"; switchTo?: CompareMode };
+type BasisTip = { text: string; tone: "danger" | "info"; switchTo?: CompareMode; basis?: boolean };
 
 function isBasisAligned(a: CompareProfile, b: CompareProfile, mode: CompareMode) {
   return mode === "per100"
@@ -574,6 +606,7 @@ function basisTips(a: CompareProfile, b: CompareProfile, mode: CompareMode): Bas
     tips.push({
       text: `至少一款食品的原表没有标出克或毫升基准（A：${a.benchmark}；B：${b.benchmark}），无法可靠换算为每 100 g/mL。`,
       tone: "info",
+      basis: true,
     });
   } else if (mode === "per100" && a.unitKind !== b.unitKind) {
     const both = a.confirmedNet !== null && b.confirmedNet !== null;
@@ -582,12 +615,14 @@ function basisTips(a: CompareProfile, b: CompareProfile, mode: CompareMode): Bas
       text: `食品 A 按${kind(a)}标示，食品 B 按${kind(b)}标示，不同物理单位不能直接同基准比高低。${both ? "两款都已确认净含量，可以改按整包/整瓶实际摄入对比。" : "分别填入同单位的净含量后，可以按整包/整瓶对比。"}`,
       tone: "info",
       switchTo: both ? "perPack" : undefined,
+      basis: true,
     });
   } else if (mode === "perPack" && (a.confirmedNet === null || b.confirmedNet === null)) {
     tips.push({
       text: "整包/整瓶对比只在读到或由你填入与营养表同单位的净含量时换算，不猜一瓶或一袋的重量。请在上方填入同单位净含量，或改回每 100 g/mL 同基准。",
       tone: "info",
       switchTo: "per100",
+      basis: true,
     });
   }
   return tips;
@@ -620,7 +655,6 @@ function allergenLine(p: CompareProfile) {
   return `明确含 ${p.confirmedAllergens.join("、") || "未识别"}；可能含 ${p.possibleAllergens.join("、") || "未识别"}；来源待核对 ${p.uncertainAllergens.join("、") || "无"}${p.otherDeclaredAllergens.length ? `；八类外提示 ${p.otherDeclaredAllergens.join("、")}` : ""}`;
 }
 
-const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class ShianCompareView {
   readonly root: HTMLElement;
@@ -644,77 +678,48 @@ export class ShianCompareView {
     this.root.hidden = true;
     this.root.innerHTML = `
       <div class="sc-shell">
-        <header class="sc-topbar">
-          <div class="sw-brand-row">
-            <span class="sw-brand-cn">食安智探</span>
-            <span class="sw-brand-en">SHIAN · ZHITAN // COMPARISON TERMINAL</span>
-          </div>
-          <nav class="sw-top-actions" aria-label="对比页导航">
-            <button class="sw-btn" type="button" data-sc-nav="workbench">← 返回拍照解读</button>
-            <button class="sw-btn" type="button" data-sc-nav="batch">包装核验 / 溯源</button>
-            <button class="sw-btn" type="button" data-sc-nav="ref">GB 2760 核对库</button>
-            <button class="sw-btn sw-btn-accent" type="button" data-sc-nav="archive">进入三维档案阵列 →</button>
+        <header class="sw-topbar">
+          <span class="sw-brand">食安智探</span>
+          <nav class="sw-nav" aria-label="对比页导航">
+            <button class="sw-nav-btn" type="button" data-sc-nav="workbench">单品解读</button>
+            <button class="sw-nav-btn" type="button" data-sc-nav="batch">包装核验</button>
+            <button class="sw-nav-btn" type="button" data-sc-nav="ref">核对库</button>
+            <button class="sw-nav-btn sw-nav-exit" type="button" data-sc-nav="archive">三维档案<span aria-hidden="true">→</span></button>
           </nav>
         </header>
 
-        <div class="sc-intro">
-          <div class="sw-eyebrow">SIDE-BY-SIDE INSPECTION / COMPARE</div>
+        <div class="sw-intro">
           <h1 id="sc-title" tabindex="-1">两款食品同基准对比</h1>
-          <p class="sw-lead">两款都确认后，统一按每 100 g/mL 或各自整包，对比糖、钠、蛋白质、脂肪、过敏原和食品添加剂。</p>
+          <p class="sw-lead">两款都确认后，按每 100 g/mL 或整包对比糖、钠、蛋白质、脂肪、过敏原和添加剂。</p>
         </div>
 
-        <div class="sc-collapsed-bar" id="sc-collapsedBar" hidden>
-          <div class="sc-collapsed-info">
-            <span class="sc-slot-pill">A</span>
-            <strong id="sc-col-name-a">食品 A</strong>
-            <span class="sc-muted">⇄</span>
-            <span class="sc-slot-pill is-b">B</span>
-            <strong id="sc-col-name-b">食品 B</strong>
-          </div>
-          <div class="sw-row" style="margin:0;">
-            <button class="sw-btn" id="sc-expandInputsBtn" type="button">展开 / 更换食品</button>
-            <button class="sw-btn" id="sc-swapBtnMini" type="button">交换 A / B ⇄</button>
-          </div>
+        <div class="sc-inputs">
+          ${this.slotCardMarkup("a")}
+          ${this.slotCardMarkup("b")}
+        </div>
+        <div class="sc-action-strip">
+          <button class="sw-btn sw-btn-solid" id="sc-runBtn" type="button">确认两款并生成对比</button>
+          <button class="sw-btn" id="sc-swapBtn" type="button">交换 A / B</button>
+          <button class="sw-text-btn" id="sc-clearAllBtn" type="button">全部清空</button>
         </div>
 
-        <div id="sc-inputsWrap">
-          <div class="sc-inputs">
-            ${this.slotCardMarkup("a")}
-            ${this.slotCardMarkup("b")}
-          </div>
-          <div class="sc-action-strip">
-            <div class="sw-row" style="margin:0;">
-              <button class="sw-btn sw-btn-solid" id="sc-runBtn" type="button">确认两款并生成对比</button>
-              <button class="sw-btn" id="sc-swapBtn" type="button">交换 A / B ⇄</button>
-              <button class="sw-btn" id="sc-collapseInputsBtn" type="button" hidden>收起录入区 ↑</button>
-              <button class="sw-text-btn" id="sc-clearAllBtn" type="button">全部清空</button>
-            </div>
-            <span class="sw-box-meta" id="sc-statusHint" aria-live="polite"></span>
-          </div>
-        </div>
-
-        <div class="sc-empty" id="sc-emptyState">
-          <strong id="sc-emptyTitle"></strong>
-          <span id="sc-emptyText"></span>
-        </div>
+        <p class="sc-empty" id="sc-emptyState"></p>
 
         <section class="sc-result" id="sc-resultSection" aria-label="双品对比结果" hidden>
-          <div class="sw-result-head">
-            <h2>双品对比报告 · COMPARISON REPORT</h2>
-            <div class="sw-top-actions">
-              <button class="sw-btn" id="sc-exportBtn" type="button">导出对比报告 ↓</button>
-            </div>
-          </div>
+          <header class="sc-result-head">
+            <h2>对比结果</h2>
+            <button class="sw-btn" id="sc-exportBtn" type="button">导出报告</button>
+          </header>
           <p class="sc-stale-banner" id="sc-staleBanner" role="status" hidden></p>
           <div class="sc-controls-row">
-            <div class="goal-bar" id="sc-goalBar" role="group" aria-label="你的关注点">
-              <span class="goal-label">你最关心：</span>
+            <div class="goal-bar" id="sc-goalBar" role="group" aria-label="你最关心">
+              <span class="goal-label">你最关心</span>
               ${GOAL_LIST.map((g) => `<button class="goal-chip${g.id === "overall" ? " is-active" : ""}" type="button" data-sc-goal="${g.id}" aria-pressed="${g.id === "overall"}">${g.label}</button>`).join("")}
             </div>
             <div class="goal-bar" id="sc-modeBar" role="group" aria-label="对比基准">
-              <span class="goal-label">对比基准：</span>
-              <button class="portion-chip is-active" type="button" data-sc-mode="per100" aria-pressed="true">按每 100g/mL 同基准</button>
-              <button class="portion-chip" type="button" data-sc-mode="perPack" aria-pressed="false">按整份 / 整瓶实际摄入</button>
+              <span class="goal-label">对比基准</span>
+              <button class="portion-chip is-active" type="button" data-sc-mode="per100" aria-pressed="true">每 100 g/mL</button>
+              <button class="portion-chip" type="button" data-sc-mode="perPack" aria-pressed="false">整包 / 整瓶</button>
             </div>
           </div>
           <div id="sc-reportBody"></div>
@@ -731,16 +736,20 @@ export class ShianCompareView {
 
   private slotCardMarkup(slot: SlotKey) {
     const title = SLOT_LABEL[slot];
-    const samples = SAMPLE_BUTTONS.map(
-      ([key, label]) => `<button class="sw-text-btn" type="button" data-sc-sample="${key}" data-slot="${slot}">${label}</button>`,
-    ).join("");
+    const samples = SAMPLE_BUTTONS.map(([key, label]) => `<option value="${key}">${label}</option>`).join("");
+    // 每栏只留拍照、示例和清空；查保质期统一从顶部“包装核验”进入，弹窗里可以选 A 或 B。
     return `
       <div class="sc-card sc-card--${slot}" data-sc-slot="${slot}">
         <div class="sc-card-head">
-          <span class="sc-slot-tag"><span class="sc-slot-pill">SLOT ${slot.toUpperCase()}</span><span id="sc-name-${slot}">${title}</span></span>
-          <div class="sw-row" style="margin:0;gap:8px;">
-            <button class="sw-btn" type="button" data-sc-upload="${slot}">拍照或选图识别</button>
-            <button class="sw-text-btn" type="button" data-sc-pack="${slot}">查保质期 / SC 编号</button>
+          <h2 class="sc-card-title"><span class="sc-slot-mark" aria-hidden="true"></span><span id="sc-name-${slot}">${title}</span></h2>
+          <div class="sc-card-tools">
+            <button class="sw-btn" type="button" data-sc-upload="${slot}">拍照识别</button>
+            <span class="sw-sample-pick">
+              <select data-sc-sample-select="${slot}" aria-label="${title} 载入示例">
+                <option value="">示例</option>
+                ${samples}
+              </select>
+            </span>
             <button class="sw-text-btn" type="button" data-sc-clear="${slot}">清空</button>
             <input type="file" id="sc-file-${slot}" accept="image/*,.heic,.heif" capture="environment" hidden />
           </div>
@@ -752,19 +761,15 @@ export class ShianCompareView {
             <div class="sw-progress-track" id="sc-ocr-track-${slot}"><div class="sw-progress-fill" id="sc-ocr-bar-${slot}"></div></div>
           </div>
         </div>
-        <div class="sc-sample-bar">
-          <span>示例：</span>
-          ${samples}
-        </div>
         <label class="sc-sr-only" for="sc-input-${slot}">${title}的标签文字</label>
-        <textarea class="sw-textarea" id="sc-input-${slot}" spellcheck="false" placeholder="粘贴${title}的配料表、致敏提示与营养成分表，或点上方拍照、示例"></textarea>
+        <textarea class="sw-textarea" id="sc-input-${slot}" spellcheck="false" aria-keyshortcuts="Control+Enter" placeholder="粘贴${title}的配料表、致敏提示和营养成分表"></textarea>
         <div class="sc-net-row">
-          <label for="sc-net-${slot}">整包/整瓶净含量（可选）：</label>
-          <input type="number" id="sc-net-${slot}" min="1" step="any" inputmode="decimal" placeholder="未标时手动填，如 330" />
-          <span class="sc-muted">g / mL，留空则只用标签标示的净含量</span>
+          <label for="sc-net-${slot}">净含量</label>
+          <input type="number" id="sc-net-${slot}" min="1" step="any" inputmode="decimal" placeholder="选填" title="标签没写净含量时填写；留空则用标签上的净含量" />
+          <span>g / mL</span>
         </div>
         <div class="sc-slot-status" id="sc-status-${slot}" data-stage="empty">
-          <p class="sc-slot-status-text" id="sc-status-text-${slot}"></p>
+          <p class="sc-slot-status-text" id="sc-status-text-${slot}" aria-live="polite"></p>
           <div class="sc-slot-status-actions">
             <button class="sw-btn sw-btn-solid" type="button" data-sc-confirm="${slot}" hidden>确认这款</button>
             <button class="sw-text-btn" type="button" data-sc-revert="${slot}" hidden>撤销修改</button>
@@ -916,7 +921,7 @@ export class ShianCompareView {
     if (food.photoState === "loading" || food.photoState === "recognizing") return false;
     const text = food.draft.trim();
     if (!text) {
-      food.error = `请先为${SLOT_LABEL[slot]} 拍照或选图、粘贴标签文字，或点一个示例。`;
+      food.error = `请先为${SLOT_LABEL[slot]} 拍照、选一个示例，或粘贴标签文字。`;
       this.renderSlot(slot);
       return false;
     }
@@ -1020,19 +1025,19 @@ export class ShianCompareView {
   private slotStatusText(stage: ReturnType<typeof foodStage>) {
     switch (stage) {
       case "loading":
-        return "正在准备图片…";
+        return "正在载入照片…";
       case "recognizing":
-        return "正在本机识别，完成前文本框暂时不能编辑。";
+        return "正在本机识别，完成前文本框不能编辑。";
       case "review":
-        return "识别完成，待核对：检查过敏原、数字、单位和净含量，改好后确认。";
+        return "待核对：对照照片检查过敏原、数字和单位，再确认。";
       case "draft":
-        return "文字还没确认，确认后才参与对比。";
+        return "未确认，确认后参与对比。";
       case "confirmed":
-        return "已确认，参与对比。";
+        return "已确认";
       case "stale":
-        return "文字改过了，对比报告仍按修改前的版本。";
+        return "文字改过了，对比仍按修改前的版本。";
       default:
-        return "还没有食品。";
+        return "还没有食品";
     }
   }
 
@@ -1051,30 +1056,14 @@ export class ShianCompareView {
     error.classList.toggle("is-visible", Boolean(food.error));
   }
 
-  private setInputsCollapsed(collapsed: boolean) {
-    this.q("sc-inputsWrap").hidden = collapsed;
-    this.q("sc-collapsedBar").hidden = !collapsed;
-  }
-
-  private describeSlot(slot: SlotKey) {
-    const stage = foodStage(this.board[slot]);
-    if (stage === "empty") return `${SLOT_LABEL[slot]} 还没有内容`;
-    if (stage === "loading" || stage === "recognizing") return `${SLOT_LABEL[slot]} 正在识别`;
-    if (stage === "confirmed" || stage === "stale") return `${SLOT_LABEL[slot]} 已确认`;
-    return `${SLOT_LABEL[slot]} 待确认`;
-  }
-
   /** 报告区的显示、过期标记和提示。报告正文只在已确认版本、口径或净含量变化时重画。 */
   private renderReportArea(reveal = false) {
     const { a, b } = this.board;
     const ready = Boolean(a.confirmed && b.confirmed);
     const result = this.q("sc-resultSection");
-    this.q("sc-emptyState").hidden = ready;
+    const empty = this.q("sc-emptyState");
+    empty.hidden = ready;
     result.hidden = !ready;
-    this.q("sc-collapseInputsBtn").hidden = !ready;
-    if (!ready) this.setInputsCollapsed(false);
-    this.q("sc-col-name-a").textContent = a.confirmed?.name || "食品 A";
-    this.q("sc-col-name-b").textContent = b.confirmed?.name || "食品 B";
 
     const pending = SLOTS.filter((slot) => this.board[slot].confirmed && foodStage(this.board[slot]) !== "confirmed");
     const stale = ready && pending.length > 0;
@@ -1082,21 +1071,9 @@ export class ShianCompareView {
     const banner = this.q("sc-staleBanner");
     banner.hidden = !stale;
     banner.textContent = stale
-      ? `${pending.map((slot) => SLOT_LABEL[slot]).join("、")} 有未更新的修改，下面仍按修改前的文字对比。点「按新文字更新这款」，或撤销修改。`
+      ? `${pending.map((slot) => SLOT_LABEL[slot]).join("、")} 改过的文字还没确认，下面仍是修改前的对比。`
       : "";
-
-    const both = SLOTS.every((slot) => foodStage(this.board[slot]) === "empty");
-    this.q("sc-emptyTitle").textContent = both
-      ? "请先填入食品 A 与食品 B 的标签信息"
-      : `${this.describeSlot("a")}，${this.describeSlot("b")}`;
-    this.q("sc-emptyText").textContent = both
-      ? "每栏都可以拍照或选图识别、粘贴标签文字，或点一个示例。两款都确认后自动生成对比。"
-      : "识别或粘贴的文字要先核对，再点「确认这款」，也可以点「确认两款并生成对比」。";
-    this.q("sc-statusHint").textContent = ready
-      ? stale
-        ? "有未确认的修改，报告还没更新"
-        : "对比报告按两款已确认的文字生成"
-      : `${this.describeSlot("a")}，${this.describeSlot("b")}`;
+    empty.textContent = "两款都确认后，这里显示对比结果。";
 
     if (!ready) {
       this.rendered = null;
@@ -1104,19 +1081,18 @@ export class ShianCompareView {
     }
     const next = { a: a.confirmed, b: b.confirmed, netA: a.userNet, netB: b.userNet, goal: this.goal, mode: this.mode };
     const prev = this.rendered;
-    if (
+    const dataChanged =
       !prev ||
       prev.a !== next.a ||
       prev.b !== next.b ||
       prev.netA !== next.netA ||
       prev.netB !== next.netB ||
-      prev.goal !== next.goal ||
-      prev.mode !== next.mode
-    ) {
-      this.renderReport();
+      prev.mode !== next.mode;
+    if (dataChanged || prev.goal !== next.goal) {
+      this.renderReport(dataChanged);
       this.rendered = next;
     }
-    if (reveal) result.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    if (reveal) result.scrollIntoView({ behavior: calmMotion() ? "auto" : "smooth", block: "start" });
   }
 
   private profiles() {
@@ -1129,7 +1105,8 @@ export class ShianCompareView {
     };
   }
 
-  private renderReport() {
+  /** dataChanged：两款的文字、净含量或口径变了（条形重新生长）；只换关注点时内容淡入、条形直接到位。 */
+  private renderReport(dataChanged = true) {
     const profiles = this.profiles();
     if (!profiles) return;
     const { a, b } = profiles;
@@ -1137,6 +1114,14 @@ export class ShianCompareView {
     const rows = metricRows(a, b, this.mode);
     const tips = basisTips(a, b, this.mode);
     const sets = additiveSets(a, b);
+    const aligned = isBasisAligned(a, b, this.mode);
+    // 结论已经在讲基准问题时，同一条提示只把“切换口径”按钮并进结论卡片；其余提示（数值矛盾、净含量单位）照常列出。
+    const basisTip = tips.find((tip) => tip.basis);
+    const switchTo = basisTip?.switchTo;
+    const switchHtml = switchTo
+      ? `<button class="sw-text-btn sc-switch" type="button" data-sc-mode="${switchTo}">${switchTo === "perPack" ? "改按整包 / 整瓶对比" : "改回每 100 g/mL"}</button>`
+      : "";
+    const pageTips = verdict.basis ? tips.filter((tip) => !tip.basis) : tips;
 
     const barsHtml = rows
       .map((row) => {
@@ -1155,7 +1140,7 @@ export class ShianCompareView {
             </div>
             <div class="sc-bar-center">
               <span class="sc-bar-label">${row.label}</span>
-              <span class="sc-bar-diff">${escapeHtml(row.diffText)}</span>
+              ${aligned || row.diffText === "数值矛盾待核对" ? `<span class="sc-bar-diff">${escapeHtml(shortDiff(row.diffText))}</span>` : ""}
             </div>
             <div class="sc-bar-side sc-bar-side--b">
               <div class="sc-bar-meta">
@@ -1170,39 +1155,31 @@ export class ShianCompareView {
       })
       .join("");
 
-    const tipsHtml = tips
+    const tipsHtml = pageTips
       .map(
         (tip) => `<div class="sc-unit-tip${tip.tone === "danger" ? " is-danger" : ""}">
           <span>${escapeHtml(tip.text)}</span>
-          ${tip.switchTo ? `<button class="sw-text-btn" type="button" data-sc-mode="${tip.switchTo}">${tip.switchTo === "perPack" ? "改按整包/整瓶对比 →" : "改回每 100g/mL →"}</button>` : ""}
+          ${tip.switchTo ? `<button class="sw-text-btn sc-switch" type="button" data-sc-mode="${tip.switchTo}">${tip.switchTo === "perPack" ? "改按整包 / 整瓶对比" : "改回每 100 g/mL"}</button>` : ""}
         </div>`,
       )
       .join("");
 
-    const allergenBox = (slotTag: string, p: CompareProfile) => `
+    const allergenBox = (slot: SlotKey, p: CompareProfile) => `
       <div class="sc-diff-box">
-        <h4>${slotTag}：${escapeHtml(p.title)}</h4>
-        <p class="sc-allergen-row">
-          <strong>明确含有：</strong>
-          ${p.confirmedAllergens.length ? `<span class="sc-danger">${escapeHtml(p.confirmedAllergens.join("、"))}</span>` : `<span class="sc-muted">未识别到</span>`}
-        </p>
-        <p class="sc-allergen-row">
-          <strong>可能含有 / 共用设备：</strong>
-          ${p.possibleAllergens.length ? `<span class="sc-danger" style="font-weight:700;">⚠ ${escapeHtml(p.possibleAllergens.join("、"))}</span>` : `<span class="sc-muted">未识别到</span>`}
-        </p>
-        <p class="sc-allergen-row">
-          <strong>来源待核对：</strong>
-          ${p.uncertainAllergens.length ? `<span class="sc-warn">${escapeHtml(p.uncertainAllergens.join("、"))}</span>` : `<span class="sc-muted">无</span>`}
-        </p>
-        ${
-          p.otherDeclaredAllergens.length
-            ? `<p class="sc-allergen-row"><strong>八类外提示：</strong><span class="sc-warn">${escapeHtml(p.otherDeclaredAllergens.join("、"))}</span></p>`
-            : ""
-        }
-        <p class="sc-allergen-row">
-          <strong>未识别到：</strong>
-          <span class="sc-muted">只表示这段标签文字里没有找到相关提示，不代表不含，请以包装实物为准</span>
-        </p>
+        <h4><span class="sc-slot-mark${slot === "b" ? " is-b" : ""}" aria-hidden="true"></span>${escapeHtml(p.title)}</h4>
+        <dl class="sc-allergen-list">
+          <dt>明确含有</dt>
+          <dd>${p.allergenNames.confirmed.length ? `<span class="sc-danger">${escapeHtml(p.allergenNames.confirmed.join("、"))}</span>` : `<span class="sc-muted">未识别到</span>`}</dd>
+          <dt>可能含有</dt>
+          <dd>${p.allergenNames.possible.length ? `<span class="sc-danger">${escapeHtml(p.allergenNames.possible.join("、"))}</span>` : `<span class="sc-muted">未识别到</span>`}</dd>
+          <dt>来源待核对</dt>
+          <dd>${p.allergenNames.uncertain.length ? `<span class="sc-warn">${escapeHtml(p.allergenNames.uncertain.join("、"))}</span>` : `<span class="sc-muted">无</span>`}</dd>
+          ${
+            p.allergenNames.other.length
+              ? `<dt>八类外提示</dt><dd><span class="sc-warn">${escapeHtml(p.allergenNames.other.join("、"))}</span></dd>`
+              : ""
+          }
+        </dl>
       </div>
     `;
 
@@ -1211,63 +1188,63 @@ export class ShianCompareView {
         ? items
             .map(
               ([name, meta]) =>
-                `<span class="sc-chip ${meta.uncertain ? "is-warn" : extraCls}">${escapeHtml(name)}${meta.fn ? `<small class="sc-chip-fn"> · ${escapeHtml(meta.fn)}</small>` : ""}${meta.uncertain ? `<small class="sc-chip-fn">（工艺待核对）</small>` : ""}</span>`,
+                `<span class="sc-chip ${meta.uncertain ? "is-warn" : extraCls}">${escapeHtml(name)}${meta.fn ? `<small class="sc-chip-fn">${escapeHtml(meta.fn)}</small>` : ""}${meta.uncertain ? `<small class="sc-chip-fn">工艺待核对</small>` : ""}</span>`,
             )
             .join("")
         : `<span class="sc-muted">无</span>`;
 
-    this.q("sc-reportBody").innerHTML = `
+    const body = this.q("sc-reportBody");
+    body.classList.toggle("is-static", !dataChanged);
+    body.innerHTML = `
       <div class="sc-verdict is-${verdict.tone}">
-        <div class="sc-verdict-title">${escapeHtml(verdict.title)}</div>
+        <p class="sc-verdict-title">${escapeHtml(verdict.title)}</p>
         <p class="sc-verdict-detail">${escapeHtml(verdict.detail)}</p>
+        ${verdict.basis ? switchHtml : ""}
       </div>
       ${tipsHtml}
 
       <section class="sc-section">
-        <div class="sc-section-head">
-          <h3>01 / 核心营养左右对称对比（${this.mode === "per100" ? "每 100g/mL 同基准" : "按整份实际摄入"}）</h3>
-          <span class="sc-muted">绿色为相对更优，红色为偏高或警示；钠占比参考 WHO 成人每日 2000 mg（包装总糖不套用游离糖 50 g 上限）</span>
-        </div>
+        <h3>核心营养</h3>
         <div class="sc-bar-header">
-          <div class="is-a">食品 A：${escapeHtml(a.title)}<small>${escapeHtml(a.netLabel)}</small></div>
-          <div class="is-mid">对比项 / 差值</div>
-          <div class="is-b">食品 B：${escapeHtml(b.title)}<small>${escapeHtml(b.netLabel)}</small></div>
+          <div class="is-a"><span class="sc-slot-mark" aria-hidden="true"></span>${escapeHtml(a.title)}<small>${escapeHtml(a.netLabel)}</small></div>
+          <div class="is-mid">${aligned ? "差值" : ""}</div>
+          <div class="is-b"><span class="sc-slot-mark is-b" aria-hidden="true"></span>${escapeHtml(b.title)}<small>${escapeHtml(b.netLabel)}</small></div>
         </div>
         <div class="sc-bar-list">${barsHtml}</div>
       </section>
 
       <section class="sc-section">
         <div class="sc-section-head">
-          <h3>02 / 致敏物质并排对照（GB 7718）</h3>
-          <span class="sc-muted">未识别到不能据此判断不含，请以包装实物为准</span>
+          <h3>过敏原</h3>
+          <span class="sc-section-note">未识别到不能据此判断不含，请以包装实物为准</span>
         </div>
         <div class="sc-diff-grid">
-          ${allergenBox("食品 A", a)}
-          ${allergenBox("食品 B", b)}
+          ${allergenBox("a", a)}
+          ${allergenBox("b", b)}
         </div>
       </section>
 
       <section class="sc-section">
-        <div class="sc-section-head">
-          <h3>03 / 食品添加剂集合差异（仅 A 有 / 仅 B 有 / 共有）</h3>
-          <span class="sc-muted">食品 A 共 ${sets.namesA.size} 种，食品 B 共 ${sets.namesB.size} 种</span>
-        </div>
+        <h3>食品添加剂</h3>
         <div class="sc-add-sets">
           <div class="sc-set-col">
-            <div class="sc-set-title">仅食品 A 含有（${sets.onlyA.length}）</div>
+            <div class="sc-set-title">仅食品 A 有<span>${sets.onlyA.length}</span></div>
             <div class="sc-tag-wrap">${renderChips(sets.onlyA, "is-only-a")}</div>
           </div>
           <div class="sc-set-col">
-            <div class="sc-set-title">仅食品 B 含有（${sets.onlyB.length}）</div>
+            <div class="sc-set-title">仅食品 B 有<span>${sets.onlyB.length}</span></div>
             <div class="sc-tag-wrap">${renderChips(sets.onlyB, "is-only-b")}</div>
           </div>
           <div class="sc-set-col">
-            <div class="sc-set-title">A 与 B 共有（${sets.shared.length}）</div>
+            <div class="sc-set-title">两款都有<span>${sets.shared.length}</span></div>
             <div class="sc-tag-wrap">${renderChips(sets.shared, "")}</div>
           </div>
         </div>
       </section>
     `;
+    if (!calmMotion()) {
+      body.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: dataChanged ? 320 : 200, easing: "ease-out" });
+    }
   }
 
   /** 导出与页面同一份已确认版本、同一口径的数值、差值、提示和添加剂差异。 */
@@ -1345,19 +1322,9 @@ export class ShianCompareView {
         this.q<HTMLInputElement>(`sc-file-${upload.dataset.scUpload}`).click();
         return;
       }
-      const pack = target.closest<HTMLElement>("[data-sc-pack]");
-      if (pack) {
-        this.callbacks.onOpenPackCheck(pack, pack.dataset.scPack as SlotKey);
-        return;
-      }
       const clear = target.closest<HTMLElement>("[data-sc-clear]");
       if (clear) {
         this.clearSlot(clear.dataset.scClear as SlotKey);
-        return;
-      }
-      const sample = target.closest<HTMLElement>("[data-sc-sample]");
-      if (sample) {
-        this.loadSample(sample.dataset.slot as SlotKey, sample.dataset.scSample || "");
         return;
       }
       const confirm = target.closest<HTMLElement>("[data-sc-confirm]");
@@ -1394,6 +1361,15 @@ export class ShianCompareView {
       }
     });
 
+    this.root.addEventListener("change", (event) => {
+      const select = (event.target as Element).closest<HTMLSelectElement>("[data-sc-sample-select]");
+      if (!select) return;
+      const key = select.value;
+      // 选完回到“示例”，同一个示例可以再选一次。
+      select.value = "";
+      if (key) this.loadSample(select.dataset.scSampleSelect as SlotKey, key);
+    });
+
     for (const slot of SLOTS) {
       const file = this.q<HTMLInputElement>(`sc-file-${slot}`);
       file.addEventListener("change", () => {
@@ -1423,9 +1399,6 @@ export class ShianCompareView {
 
     this.q("sc-runBtn").addEventListener("click", () => this.confirmAll());
     this.q("sc-swapBtn").addEventListener("click", () => this.swap());
-    this.q("sc-swapBtnMini").addEventListener("click", () => this.swap());
-    this.q("sc-collapseInputsBtn").addEventListener("click", () => this.setInputsCollapsed(true));
-    this.q("sc-expandInputsBtn").addEventListener("click", () => this.setInputsCollapsed(false));
     this.q("sc-clearAllBtn").addEventListener("click", () => {
       for (const slot of SLOTS) this.placeFood(slot, createFood());
     });

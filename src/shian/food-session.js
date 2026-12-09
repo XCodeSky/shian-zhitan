@@ -78,8 +78,13 @@ export function applyRecognizedText(food, ticket, text) {
   const clean = String(text || "").trim();
   if (ticket.mode === "append") {
     let base = food.draft.trim();
-    if (food.currentPhotoUsed && food.lastRecognized && base.endsWith(food.lastRecognized)) {
-      base = base.slice(0, base.length - food.lastRecognized.length).trimEnd();
+    if (food.currentPhotoUsed && food.lastRecognized) {
+      if (base.endsWith(food.lastRecognized)) {
+        base = base.slice(0, base.length - food.lastRecognized.length).trimEnd();
+      } else if (base.startsWith(food.appendBase)) {
+        // 用户改过补拍那段文字：以载入补拍时的文字为准，整段换成新的识别结果。
+        base = food.appendBase;
+      }
     }
     food.draft = mergeRecognizedText(base, clean, "append");
   } else {

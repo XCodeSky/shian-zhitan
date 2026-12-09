@@ -1,5 +1,6 @@
 // 食安智探 · 仿大地球点阵分子球体开头动画（位于「拍照识图与配料表解读」界面之前）
 
+import "./shian-tokens.css";
 import "./shian-entry.css";
 import { mountEntrySphere, type SphereControl } from "./shian-entry-sphere";
 
@@ -79,18 +80,9 @@ export class ShianSphereEntry {
               <span class="se-school-cn">浙江农林大学</span>
               <span class="se-school-en">ZHEJIANG A&amp;F UNIVERSITY</span>
             </div>
-            <span class="se-brand-sep" aria-hidden="true"></span>
-            <div class="se-project">
-              <span class="se-project-cn">食安智探</span>
-              <span class="se-brand-sub">SHIAN · ZHITAN</span>
-            </div>
           </div>
           <div class="se-top-right">
-            <span class="se-top-badge">GB 2760-2024 // LOCAL PP-OCRv6</span>
-            <a class="se-main-site-btn" href="https://site-of-nobody.top" target="_blank" rel="noopener noreferrer">
-              <span>前往主站</span>
-              <small>site-of-nobody.top ↗</small>
-            </a>
+            <a class="se-main-site-btn" href="https://site-of-nobody.top" target="_blank" rel="noopener noreferrer">前往主站<span aria-hidden="true">↗</span></a>
           </div>
         </header>
 
@@ -108,26 +100,26 @@ export class ShianSphereEntry {
           <section class="se-panel" aria-labelledby="se-title">
             <div class="se-title-stack">
               <h1 class="se-title-cn" id="se-title">食安智探</h1>
-              <span class="se-title-en">SHIAN · ZHITAN</span>
+              <span class="se-title-en">SHIAN ZHITAN</span>
             </div>
-            <p class="se-desc">拍下食品包装配料表与营养表，本地离线核对过敏原、糖源/甜味剂、添加剂国标与真实食用量，照片不上传。</p>
+            <p class="se-desc">拍下包装上的配料表和营养表，在本机核对过敏原、糖与甜味剂、添加剂和实际摄入量。照片不上传。</p>
             <div class="se-choices">
               <div class="se-primary-row">
                 <button type="button" class="se-choice se-choice--primary" data-se-enter="workbench">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2M7 12h10"/></svg>
                   <span>拍照看配料</span>
-                  <small>配料与对比 →</small>
+                  <i aria-hidden="true">→</i>
                 </button>
                 <button type="button" class="se-choice se-choice--expiry" data-se-enter="expiry">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"/></svg>
                   <span>查到期</span>
-                  <small>到期 / SC →</small>
+                  <i aria-hidden="true">→</i>
                 </button>
               </div>
               <button type="button" class="se-choice se-choice--secondary" data-se-enter="archive">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M8 4v16M16 4v16M3 12h18"/></svg>
                 <span>三维档案与教学示例</span>
-                <small>3D ARCHIVE →</small>
+                <i aria-hidden="true">→</i>
               </button>
             </div>
           </section>
