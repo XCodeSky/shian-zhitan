@@ -341,7 +341,10 @@ export class ArchiveScene {
     this.composer.addPass(new OutputPass());
     this.bindPointer();
   }
-  async load(assetUrl = publicAsset("assets/archive-cassette.glb")) {
+  async load(
+    assetUrl = publicAsset("assets/archive-cassette.glb"),
+    renderPrefs?: { superPerformance: boolean; quality: RenderQuality },
+  ) {
     this.labelMark.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(labelMarkSvg)}`;
     await this.labelMark.decode();
     const gltf = await new GLTFLoader().loadAsync(
@@ -504,45 +507,70 @@ export class ArchiveScene {
     this.drawLabel(0);
     this.scene.add(this.model);
     this.model.position.copy(this.cellPosition(poolCell(this.selectedSlot)));
+    if (renderPrefs) {
+      this.setSuperPerformance(renderPrefs.superPerformance);
+      this.setQuality(renderPrefs.quality);
+    }
     await this.precompile();
+    this.inputEvents.signal.throwIfAborted();
     this.loaded = true;
   }
-  /**
-   * 第一次绘制前，用 KHR_parallel_shader_compile 在后台并行编译场景材质。否则首帧逐个同步编译、链接约 25 个程序，
-   * 主线程会被卡住两三秒（首页点阵球随之停住）。按 RenderPass 实际绘制的离屏目标编译（离屏时不做色调映射），
-   * 程序参数与首帧一致，首帧直接命中缓存。只有 compile 这一步同步读取当前目标与材质状态，随后即可恢复。
-   */
+
+  /** Submit the first-draw shader variants and wait for the driver without blocking the UI. */
   private async precompile() {
-    const previous = this.renderer.getRenderTarget();
-    // 透射通道会先把双面透射材质的背面画进透射目标（临时改成 BackSide，即 FLIP_SIDED 变体），
-    // compile() 不覆盖这一步：同样临时翻面再编一次，编完立即恢复。
+    const { renderer, scene, camera } = this;
+    const gl = renderer.getContext();
+    const parallel = gl.getExtension("KHR_parallel_shader_compile");
+    const signal = this.inputEvents.signal;
+    if (!parallel || signal.aborted || gl.isContextLost()) return;
+
+    const info = renderer.info;
+    const target = renderer.getRenderTarget();
+    const face = renderer.getActiveCubeFace();
+    const mipmap = renderer.getActiveMipmapLevel();
+    // The transmission pass also uses FLIP_SIDED for double-sided transmissive materials.
     const backFaces = new Set<THREE.MeshPhysicalMaterial>();
-    this.scene.traverse((object) => {
+    scene.traverse((object) => {
       const material = (object as THREE.Mesh).material;
       if (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0 && material.side === THREE.DoubleSide)
         backFaces.add(material);
     });
     const setSide = (side: THREE.Side) => {
       for (const material of backFaces) {
+        if (material.side === side) continue;
         material.side = side;
         material.needsUpdate = true;
       }
     };
+
     try {
-      this.renderer.setRenderTarget(this.superPerformance ? null : this.composer.readBuffer);
-      const ready = [this.renderer.compileAsync(this.scene, this.camera)];
-      if (backFaces.size) {
-        setSide(THREE.BackSide);
-        ready.push(this.renderer.compileAsync(this.scene, this.camera));
+      try {
+        renderer.setRenderTarget(this.superPerformance ? null : this.composer.readBuffer);
+        renderer.compile(scene, camera);
+        if (backFaces.size) {
+          setSide(THREE.BackSide);
+          renderer.compile(scene, camera);
+        }
+      } finally {
         setSide(THREE.DoubleSide);
+        renderer.setRenderTarget(target, face, mipmap);
       }
-      this.renderer.setRenderTarget(previous);
-      await Promise.all(ready);
+
+      // Each material's current program changes as its variants compile. Snapshot all
+      // native handles instead, and stop if Three recreates its renderer state.
+      const programs = info.programs
+        ?.map(({ program }) => program as WebGLProgram | undefined)
+        .filter((program) => program != null) ?? [];
+      const deadline = performance.now() + 3000;
+      while (!signal.aborted && renderer.info === info && !gl.isContextLost()) {
+        if (programs.every((program) => gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))) return;
+        const remaining = deadline - performance.now();
+        if (remaining <= 0) return;
+        await new Promise<void>((resolve) => setTimeout(resolve, Math.min(16, remaining)));
+      }
     } catch (error) {
-      // 预编译只是提前做首帧要做的事；失败时照常在首帧编译。
+      // Shader preparation is optional. Rendering can still compile any missing variants.
       console.warn(error);
-      setSide(THREE.DoubleSide);
-      this.renderer.setRenderTarget(previous);
     }
   }
 

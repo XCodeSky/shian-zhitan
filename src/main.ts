@@ -1579,13 +1579,12 @@ document.fonts.addEventListener("loadingdone", () =>
 let lastTime = 0,
   frameCount = 0,
   frameStart = performance.now(),
-  fps = 0,
-  coveredSceneAt = 0;
+  fps = 0;
+let warmedArchive: ArchiveScene | undefined;
 /**
- * 首页、工作台或对比页完全盖住三维档案（不透明、过渡已结束）时，背后的场景不必逐帧渲染：
- * 降到每 0.5 秒更新一次，保持着色器与实例数据就绪；一开始退场就恢复逐帧。
- * 首页点“三维档案”时，入口先通知 onEnterArchive（这里切到 archive），再播放展开动画，所以动画第一帧场景已恢复逐帧。
- * 场景内部的时间步长有上限，恢复时不会跳变。
+ * 首页、工作台或对比页完全盖住档案时，场景只需完成一次首帧预热。
+ * 覆盖层开始退场即恢复逐帧更新。主页先切到 archive 再展开，展开的第一帧就会刷新档案。
+ * 场景内部限制时间步长，恢复时不会补算整个暂停区间。
  */
 function shianCoversStage() {
   return (
@@ -1619,10 +1618,13 @@ function frame(ms: number) {
     motionActive("pointerParallax"),
   );
   // The calibrated 2D opening fully covers the scene until array entry.
-  const sceneDue = !shianCoversStage() || time - coveredSceneAt >= 0.5;
-  if (!viewer?.isOpen && sceneDue && (!cinema || cinema.time >= 21.9)) {
-    scene?.update(time, cinema);
-    coveredSceneAt = time;
+  if (
+    scene && !viewer?.isOpen &&
+    (scene !== warmedArchive || !shianCoversStage()) &&
+    (!cinema || cinema.time >= 21.9)
+  ) {
+    scene.update(time, cinema);
+    warmedArchive = scene;
   }
   viewer?.update(time);
   if (threeState === "closing" && scene?.presentationHidden) releaseThree();
@@ -1742,6 +1744,7 @@ function releaseThree() {
   viewer?.dispose();
   viewer = undefined;
   scene.dispose();
+  warmedArchive = undefined;
   scene = undefined;
   if (mode === "detail") {
     $("#detail-content").style.opacity = "1";
@@ -1778,7 +1781,10 @@ async function toggleThree() {
     next = new ArchiveScene($("#three-scene"));
     next.renderer.domElement.style.opacity = "0";
     next.setPresentationVisible(false, true);
-    await next.load();
+    await next.load(undefined, {
+      superPerformance: superPerformanceEnabled(),
+      quality: effectiveRenderQuality(),
+    });
     next.setMode(mode === "detail" ? "detail" : "archive");
     bindScene(next, resumeSelection === selected ? resumeCell : undefined);
     next.revealImmediately();
@@ -1817,7 +1823,10 @@ function ensureArchive(): Promise<boolean> {
       next.setArchiveCoverage(
         wallpaperHost()?.properties.archivecoverage?.value === "extra",
       );
-      await next.load();
+      await next.load(undefined, {
+        superPerformance: superPerformanceEnabled(),
+        quality: effectiveRenderQuality(),
+      });
       scene = next;
       // 启动完成后才载入好的场景：补上当前模式与选中项，直接显示完整阵列。
       if (started) next.setMode(mode === "boot" ? "hidden" : mode);
