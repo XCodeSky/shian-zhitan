@@ -1582,12 +1582,14 @@ let lastTime = 0,
   fps = 0,
   coveredSceneAt = 0;
 /**
- * 工作台或对比页完全盖住三维档案（不透明、过渡已结束）时，背后的场景不必逐帧渲染：
- * 降到每 0.5 秒更新一次，保持着色器与实例数据就绪；一开始退场（closing）就恢复逐帧。
- * 场景内部的时间步长有上限，恢复时不会跳变。首页不降频，首页展开进三维档案时场景要一直是热的。
+ * 首页、工作台或对比页完全盖住三维档案（不透明、过渡已结束）时，背后的场景不必逐帧渲染：
+ * 降到每 0.5 秒更新一次，保持着色器与实例数据就绪；一开始退场就恢复逐帧。
+ * 首页点“三维档案”时，入口先通知 onEnterArchive（这里切到 archive），再播放展开动画，所以动画第一帧场景已恢复逐帧。
+ * 场景内部的时间步长有上限，恢复时不会跳变。
  */
 function shianCoversStage() {
   return (
+    (shianView === "home" && Boolean(shianSphereEntry?.covering)) ||
     (shianView === "workbench" && shianWorkspace.transitionState === "open") ||
     (shianView === "compare" && shianCompareView.transitionState === "open")
   );

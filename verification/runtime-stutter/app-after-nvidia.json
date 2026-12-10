@@ -1,0 +1,465 @@
+{
+ "gpu": "nvidia",
+ "states": [
+  {
+   "name": "home",
+   "view": {
+    "home": true,
+    "mode": "archive"
+   },
+   "seconds": 6,
+   "frames": 990,
+   "fps": 165,
+   "intervalP50": 6.1,
+   "intervalP95": 6.2,
+   "intervalP99": 6.2,
+   "intervalMax": 12.1,
+   "janky": 2,
+   "cpuP50": 0.3,
+   "cpuP95": 1,
+   "cpuMax": 3.3,
+   "gpuFrames": 20,
+   "gpuP50": 18.31,
+   "gpuP95": 68.07,
+   "gpuSumMs": 734,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 1693,
+    "script": 287,
+    "style": 183,
+    "layout": 66,
+    "styleCount": 3194,
+    "layoutCount": 3194
+   },
+   "scene": {
+    "drawCalls": 98,
+    "triangles": 4913275,
+    "archiveCount": 269,
+    "rendered": 12,
+    "reused": 0
+   }
+  },
+  {
+   "name": "archive-idle",
+   "view": {
+    "home": false,
+    "mode": "archive"
+   },
+   "seconds": 6,
+   "frames": 682,
+   "fps": 113.7,
+   "intervalP50": 6.1,
+   "intervalP95": 12.2,
+   "intervalP99": 12.2,
+   "intervalMax": 12.3,
+   "janky": 309,
+   "cpuP50": 1.2,
+   "cpuP95": 1.9,
+   "cpuMax": 2.3,
+   "gpuFrames": 682,
+   "gpuP50": 7.97,
+   "gpuP95": 9.18,
+   "gpuSumMs": 5520,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 1327,
+    "script": 911,
+    "style": 34,
+    "layout": 37,
+    "styleCount": 1833,
+    "layoutCount": 1482
+   },
+   "scene": {
+    "drawCalls": 98,
+    "triangles": 4845511,
+    "archiveCount": 265,
+    "rendered": 674,
+    "reused": 0
+   }
+  },
+  {
+   "name": "archive-nav",
+   "view": {
+    "home": false,
+    "mode": "archive"
+   },
+   "seconds": 6,
+   "frames": 645,
+   "fps": 107.5,
+   "intervalP50": 6.1,
+   "intervalP95": 12.3,
+   "intervalP99": 42.4,
+   "intervalMax": 48.5,
+   "janky": 283,
+   "cpuP50": 2.5,
+   "cpuP95": 3.7,
+   "cpuMax": 9.3,
+   "gpuFrames": 645,
+   "gpuP50": 8.52,
+   "gpuP95": 9.71,
+   "gpuSumMs": 5748,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 2763,
+    "script": 1611,
+    "style": 177,
+    "layout": 97,
+    "styleCount": 2093,
+    "layoutCount": 1985
+   },
+   "scene": {
+    "drawCalls": 415,
+    "triangles": 6445791,
+    "archiveCount": 264,
+    "rendered": 744,
+    "reused": 0
+   }
+  },
+  {
+   "name": "detail-0-4s",
+   "view": {
+    "home": false,
+    "mode": "detail"
+   },
+   "seconds": 4,
+   "frames": 360,
+   "fps": 90,
+   "intervalP50": 12.1,
+   "intervalP95": 18.2,
+   "intervalP99": 36.3,
+   "intervalMax": 127.3,
+   "janky": 20,
+   "cpuP50": 1.3,
+   "cpuP95": 3.5,
+   "cpuMax": 4.9,
+   "gpuFrames": 360,
+   "gpuP50": 9.01,
+   "gpuP95": 15.61,
+   "gpuSumMs": 3632,
+   "loaf": 3,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 126,
+   "loafDetail": [
+    {
+     "duration": 126,
+     "work": 122,
+     "raf": 4,
+     "styleLayoutPaint": 0,
+     "scripts": []
+    },
+    {
+     "duration": 123,
+     "work": 121,
+     "raf": 2,
+     "styleLayoutPaint": 0,
+     "scripts": []
+    },
+    {
+     "duration": 64,
+     "work": 63,
+     "raf": 2,
+     "styleLayoutPaint": 0,
+     "scripts": []
+    }
+   ],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 841,
+    "script": 509,
+    "style": 106,
+    "layout": 31,
+    "styleCount": 1437,
+    "layoutCount": 1401
+   },
+   "scene": {
+    "drawCalls": 98,
+    "triangles": 2678259,
+    "archiveCount": 138,
+    "rendered": 476,
+    "reused": 0
+   }
+  },
+  {
+   "name": "detail-4-8s",
+   "view": {
+    "home": false,
+    "mode": "detail"
+   },
+   "seconds": 4,
+   "frames": 493,
+   "fps": 123.3,
+   "intervalP50": 6.1,
+   "intervalP95": 12.2,
+   "intervalP99": 12.2,
+   "intervalMax": 12.5,
+   "janky": 168,
+   "cpuP50": 0.9,
+   "cpuP95": 1.6,
+   "cpuMax": 2.2,
+   "gpuFrames": 318,
+   "gpuP50": 8.91,
+   "gpuP95": 9.23,
+   "gpuSumMs": 2830,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 695,
+    "script": 472,
+    "style": 26,
+    "layout": 24,
+    "styleCount": 1491,
+    "layoutCount": 1135
+   },
+   "scene": {
+    "drawCalls": 0,
+    "triangles": 0,
+    "archiveCount": 138,
+    "rendered": 346,
+    "reused": 137
+   }
+  },
+  {
+   "name": "detail-8-12s",
+   "view": {
+    "home": false,
+    "mode": "detail"
+   },
+   "seconds": 4,
+   "frames": 662,
+   "fps": 165.5,
+   "intervalP50": 6.1,
+   "intervalP95": 6.1,
+   "intervalP99": 6.2,
+   "intervalMax": 6.3,
+   "janky": 0,
+   "cpuP50": 0.5,
+   "cpuP95": 0.7,
+   "cpuMax": 1.8,
+   "gpuFrames": 1,
+   "gpuP50": 22.41,
+   "gpuP95": 22.41,
+   "gpuSumMs": 22,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 528,
+    "script": 334,
+    "style": 23,
+    "layout": 26,
+    "styleCount": 1789,
+    "layoutCount": 1473
+   },
+   "scene": {
+    "drawCalls": 0,
+    "triangles": 0,
+    "archiveCount": 138,
+    "rendered": 0,
+    "reused": 830
+   }
+  },
+  {
+   "name": "detail-12-16s",
+   "view": {
+    "home": false,
+    "mode": "detail"
+   },
+   "seconds": 4,
+   "frames": 662,
+   "fps": 165.5,
+   "intervalP50": 6.1,
+   "intervalP95": 6.1,
+   "intervalP99": 6.2,
+   "intervalMax": 6.4,
+   "janky": 0,
+   "cpuP50": 0.4,
+   "cpuP95": 0.7,
+   "cpuMax": 1.5,
+   "gpuFrames": 2,
+   "gpuP50": 120.08,
+   "gpuP95": 120.08,
+   "gpuSumMs": 122,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 495,
+    "script": 309,
+    "style": 22,
+    "layout": 25,
+    "styleCount": 1804,
+    "layoutCount": 1472
+   },
+   "scene": {
+    "drawCalls": 0,
+    "triangles": 0,
+    "archiveCount": 138,
+    "rendered": 0,
+    "reused": 664
+   }
+  },
+  {
+   "name": "detail-16-20s",
+   "view": {
+    "home": false,
+    "mode": "detail"
+   },
+   "seconds": 4,
+   "frames": 660,
+   "fps": 165,
+   "intervalP50": 6.1,
+   "intervalP95": 6.1,
+   "intervalP99": 6.2,
+   "intervalMax": 6.3,
+   "janky": 0,
+   "cpuP50": 0.4,
+   "cpuP95": 0.7,
+   "cpuMax": 1.7,
+   "gpuFrames": 9,
+   "gpuP50": 102.27,
+   "gpuP95": 120.84,
+   "gpuSumMs": 681,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 506,
+    "script": 318,
+    "style": 24,
+    "layout": 25,
+    "styleCount": 1811,
+    "layoutCount": 1469
+   },
+   "scene": {
+    "drawCalls": 0,
+    "triangles": 0,
+    "archiveCount": 138,
+    "rendered": 0,
+    "reused": 664
+   }
+  },
+  {
+   "name": "archive-back",
+   "view": {
+    "home": false,
+    "mode": "archive"
+   },
+   "seconds": 6,
+   "frames": 702,
+   "fps": 117,
+   "intervalP50": 6.1,
+   "intervalP95": 12.2,
+   "intervalP99": 12.2,
+   "intervalMax": 12.4,
+   "janky": 289,
+   "cpuP50": 1.2,
+   "cpuP95": 1.8,
+   "cpuMax": 2.5,
+   "gpuFrames": 702,
+   "gpuP50": 7.98,
+   "gpuP95": 8.23,
+   "gpuSumMs": 5604,
+   "loaf": 0,
+   "loafBlockingMs": 0,
+   "loafMaxMs": 0,
+   "loafDetail": [],
+   "loafTop": [],
+   "mainThreadMs": {
+    "task": 1311,
+    "script": 925,
+    "style": 34,
+    "layout": 37,
+    "styleCount": 1870,
+    "layoutCount": 1517
+   },
+   "scene": {
+    "drawCalls": 98,
+    "triangles": 4878923,
+    "archiveCount": 267,
+    "rendered": 707,
+    "reused": 0
+   }
+  }
+ ],
+ "sceneReadyMs": 2489,
+ "env": {
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "inner": [
+   1677,
+   865
+  ],
+  "dpr": 1.5,
+  "buffer": [
+   2515,
+   1297
+  ],
+  "quality": "{\"ratio\":1.201287299650788,\"width\":2515,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2515,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}",
+  "startupLoaf": 3,
+  "startupLoafTop": [
+   {
+    "start": 14,
+    "duration": 741,
+    "scripts": [
+     {
+      "invoker": "/assets/app-v5Aop6_d.js",
+      "fn": "",
+      "url": "app-v5Aop6_d.js",
+      "pos": 0,
+      "duration": 697,
+      "forced": 119
+     }
+    ]
+   },
+   {
+    "start": 787,
+    "duration": 649,
+    "scripts": [
+     {
+      "invoker": "Response.arrayBuffer.then",
+      "fn": "",
+      "url": "GLTFLoader-C9jpP5c3.js",
+      "pos": 179888,
+      "duration": 602,
+      "forced": 0
+     }
+    ]
+   },
+   {
+    "start": 1963,
+    "duration": 176,
+    "scripts": [
+     {
+      "invoker": "FrameRequestCallback",
+      "fn": "",
+      "url": "",
+      "pos": -1,
+      "duration": 171,
+      "forced": 0
+     }
+    ]
+   }
+  ]
+ },
+ "errors": []
+}

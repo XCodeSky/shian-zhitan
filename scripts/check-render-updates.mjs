@@ -19,4 +19,12 @@ assert.equal(sample(1,.100001),true,'Removed objects invalidate');
 assert.equal(sample(1,.100001),false);
 state.invalidate();assert.equal(sample(1,.100001),true,'Resize and context restoration invalidate');
 state.begin();state.add(16777216);state.end();state.begin();state.add(16777217);assert.equal(state.end(),true,'Version counters retain integer precision');
+// 相机收敛时本应为 0 的矩阵元素在 0 与 ±1e-17 之间跳，按 0 比较。
+assert.equal(sample(0,60,.958),true);
+assert.equal(sample(1.3877787807814457e-17,60,.958),false,'Rounding noise around zero is not a change');
+// 指数逼近只差 float32 最低位（60 附近约 4e-6）时不重绘；真实位移照常重绘。
+assert.equal(sample(0,60.000004,.958),false,'One float32 step during convergence is not a change');
+assert.equal(sample(0,60.0002,.958),true,'Visible motion still renders');
+assert.equal(sample(0,60.0002,.9580004),false,'Orientation change of 4e-7 (about 0.005 px at the archive camera distance) is not a change');
+assert.equal(sample(0,60.0002,.95805),true,'Orientation change of 5e-5 (about 0.6 px) still renders');
 console.log('GPU value comparison, pending buffer ranges, texture changes, removed objects and explicit invalidation passed.');

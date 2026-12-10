@@ -272,7 +272,9 @@ export class ArchiveScene {
     // All composer passes see the same geometry within one application frame.
     // Generate the shadow map in the beauty pass and reuse it in depth/normal passes.
     this.renderer.shadowMap.autoUpdate = false;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // three r183 已废弃 PCFSoftShadowMap：第一次画阴影时改用 PCFShadowMap，实际画面一直是 PCF。
+    // 在这里直接设定，首帧前预编译的程序才与渲染时一致（否则预编译得到 SHADOWMAP_TYPE_BASIC，首帧要全部重编）。
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.domElement.setAttribute(
@@ -502,7 +504,46 @@ export class ArchiveScene {
     this.drawLabel(0);
     this.scene.add(this.model);
     this.model.position.copy(this.cellPosition(poolCell(this.selectedSlot)));
+    await this.precompile();
     this.loaded = true;
+  }
+  /**
+   * 第一次绘制前，用 KHR_parallel_shader_compile 在后台并行编译场景材质。否则首帧逐个同步编译、链接约 25 个程序，
+   * 主线程会被卡住两三秒（首页点阵球随之停住）。按 RenderPass 实际绘制的离屏目标编译（离屏时不做色调映射），
+   * 程序参数与首帧一致，首帧直接命中缓存。只有 compile 这一步同步读取当前目标与材质状态，随后即可恢复。
+   */
+  private async precompile() {
+    const previous = this.renderer.getRenderTarget();
+    // 透射通道会先把双面透射材质的背面画进透射目标（临时改成 BackSide，即 FLIP_SIDED 变体），
+    // compile() 不覆盖这一步：同样临时翻面再编一次，编完立即恢复。
+    const backFaces = new Set<THREE.MeshPhysicalMaterial>();
+    this.scene.traverse((object) => {
+      const material = (object as THREE.Mesh).material;
+      if (material instanceof THREE.MeshPhysicalMaterial && material.transmission > 0 && material.side === THREE.DoubleSide)
+        backFaces.add(material);
+    });
+    const setSide = (side: THREE.Side) => {
+      for (const material of backFaces) {
+        material.side = side;
+        material.needsUpdate = true;
+      }
+    };
+    try {
+      this.renderer.setRenderTarget(this.superPerformance ? null : this.composer.readBuffer);
+      const ready = [this.renderer.compileAsync(this.scene, this.camera)];
+      if (backFaces.size) {
+        setSide(THREE.BackSide);
+        ready.push(this.renderer.compileAsync(this.scene, this.camera));
+        setSide(THREE.DoubleSide);
+      }
+      this.renderer.setRenderTarget(previous);
+      await Promise.all(ready);
+    } catch (error) {
+      // 预编译只是提前做首帧要做的事；失败时照常在首帧编译。
+      console.warn(error);
+      setSide(THREE.DoubleSide);
+      this.renderer.setRenderTarget(previous);
+    }
   }
 
   private assemblyTemplate?: Promise<THREE.Group>;
@@ -1424,6 +1465,10 @@ export class ArchiveScene {
       ? cinematic.zoom
       : THREE.MathUtils.lerp(this.detail, cameraTarget, detailBlend);
     const detail = this.detail;
+    // 档案随波浪的前后倾角乘以 (1 - detail)。detail 指数逼近 1，这个因子要十几秒才停在双精度的最后一位，
+    // 期间倾角在 0 附近每帧都算出不同的 float32 值，静止画面复用一直失效，详情页静止时仍逐帧重绘。
+    // 差值小于 1e-4 视为到位：倾角误差小于 3e-6 弧度，屏幕上远小于一个像素。
+    const tilt = 1 - detail < 1e-4 ? 0 : 1 - detail;
     // Keep the physical decryption timeline alive even when its model visuals
     // are disabled; the document mask uses the same timeline independently.
     this.decryption.update(dt, detail > .78 && this.lift.value > 3.3, false,
@@ -1460,7 +1505,7 @@ export class ArchiveScene {
       o.group.rotation.x =
         (field(row + 0.5, lane) - field(row - 0.5, lane)) *
         0.024 *
-        (1 - detail) *
+        tilt *
         (1 - quality);
       if (o.lift.value < 0.0001 && Math.abs(o.group.rotation.y) < 0.0001) {
         this.scene.remove(o.group);
@@ -1499,7 +1544,7 @@ export class ArchiveScene {
       (field(selectedRow + 0.5, selectedLane) -
         field(selectedRow - 0.5, selectedLane)) *
         0.024 *
-        (1 - detail) *
+        tilt *
         (1 - ease(this.lift.value / 0.4)),
       cinematic ? 0 : this.rotation,
       0,
@@ -1697,7 +1742,7 @@ export class ArchiveScene {
 
       const slope = field(row + .5, lane) - field(row - .5, lane);
       this.dummy.position.set(x, y, z);
-      this.dummy.rotation.set(slope * .024 * (1 - detail), 0, 0);
+      this.dummy.rotation.set(slope * .024 * tilt, 0, 0);
       this.dummy.scale.setScalar(1);
       this.dummy.updateMatrix();
       if (play.enabled) this.relayPoints.set(cellKey(cell), { cell: { ...cell }, point: new THREE.Vector3(0, 3.5, 0).applyMatrix4(this.dummy.matrix) });

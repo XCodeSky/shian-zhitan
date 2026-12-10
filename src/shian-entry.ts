@@ -165,6 +165,14 @@ export class ShianSphereEntry {
     this.start();
   }
 
+  /**
+   * 首页已经显示、没有在播进出场动画时，整屏不透明的纸面背景完全盖住背后的三维档案。
+   * 进入工作台或三维档案时，exitTo 先把 exiting 置为 true，再通知目标界面；从档案返回首页的飞入动画期间同样不算盖住。
+   */
+  get covering() {
+    return !this.root.hidden && !this.exiting;
+  }
+
   /** 三维档案入口下方的状态：载入中、载入失败的原因；空文字时隐藏。 */
   setArchiveStatus(text: string, tone: "" | "loading" | "failed") {
     this.archiveStatus.textContent = text;

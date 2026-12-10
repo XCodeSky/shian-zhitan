@@ -1,0 +1,630 @@
+{
+ "gpu": "intel",
+ "env": {
+  "renderer": "ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "inner": [
+   1677,
+   865
+  ],
+  "dpr": 1.5,
+  "buffer": [
+   2516,
+   1297
+  ]
+ },
+ "results": [
+  {
+   "scenario": "idle",
+   "variant": "original",
+   "gpuP50": 70.75,
+   "gpuP90": 71.96,
+   "cpuP50": 1.7,
+   "cpuP90": 2.4,
+   "calls": 98,
+   "triangles": 4878735,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 266,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "noAO",
+   "gpuP50": 56.27,
+   "gpuP90": 56.96,
+   "cpuP50": 1.4,
+   "cpuP90": 1.9,
+   "calls": 72,
+   "triangles": 3675358,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 267,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":0,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "halfAO",
+   "gpuP50": 60.31,
+   "gpuP90": 61.14,
+   "cpuP50": 1.5,
+   "cpuP90": 2.2,
+   "calls": 98,
+   "triangles": 4878735,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 267,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1258,\"aoHeight\":648,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "ao16",
+   "gpuP50": 67.21,
+   "gpuP90": 68.01,
+   "cpuP50": 1.4,
+   "cpuP90": 2.1,
+   "calls": 98,
+   "triangles": 4862123,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 266,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":16,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "noDoF",
+   "gpuP50": 61.28,
+   "gpuP90": 62.25,
+   "cpuP50": 1.4,
+   "cpuP90": 1.9,
+   "calls": 74,
+   "triangles": 3662948,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 266,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":0}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "noShadow",
+   "gpuP50": 60.4,
+   "gpuP90": 60.93,
+   "cpuP50": 1.4,
+   "cpuP90": 1.7,
+   "calls": 96,
+   "triangles": 4815003,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 266,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":0,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "shadow1024",
+   "gpuP50": 69.2,
+   "gpuP90": 70.03,
+   "cpuP50": 1.5,
+   "cpuP90": 2.3,
+   "calls": 98,
+   "triangles": 4879111,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 267,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":1024,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "trans50",
+   "gpuP50": 52.26,
+   "gpuP90": 52.54,
+   "cpuP50": 1.5,
+   "cpuP90": 2.1,
+   "calls": 98,
+   "triangles": 4878735,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 267,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":0.5,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "dpr1",
+   "gpuP50": 35.55,
+   "gpuP90": 35.76,
+   "cpuP50": 1.4,
+   "cpuP90": 2.1,
+   "calls": 98,
+   "triangles": 4862123,
+   "validGpu": 40,
+   "buffer": [
+    1677,
+    865
+   ],
+   "archiveCount": 266,
+   "quality": "{\"ratio\":1.000198791904256,\"width\":1677,\"height\":865,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1677,\"aoHeight\":865,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "scale75",
+   "gpuP50": 42.92,
+   "gpuP90": 43.72,
+   "cpuP50": 1.4,
+   "cpuP90": 2.2,
+   "calls": 98,
+   "triangles": 4862499,
+   "validGpu": 40,
+   "buffer": [
+    1887,
+    973
+   ],
+   "archiveCount": 266,
+   "quality": "{\"ratio\":1.1252236408922882,\"width\":1887,\"height\":973,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1887,\"aoHeight\":973,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "perfPreset",
+   "gpuP50": 11.78,
+   "gpuP90": 11.84,
+   "cpuP50": 1.1,
+   "cpuP90": 1.9,
+   "calls": 48,
+   "triangles": 2471231,
+   "validGpu": 40,
+   "buffer": [
+    1341,
+    692
+   ],
+   "archiveCount": 266,
+   "quality": "{\"ratio\":0.8001590335234049,\"width\":1341,\"height\":692,\"limited\":false,\"antialias\":\"off\",\"transmission\":0.5,\"anisotropy\":4,\"superPerformance\":false,\"aoSamples\":0,\"aoWidth\":670,\"aoHeight\":346,\"shadows\":1024,\"depthOfField\":0}"
+  },
+  {
+   "scenario": "idle",
+   "variant": "super",
+   "gpuP50": 18.2,
+   "gpuP90": 18.27,
+   "cpuP50": 1.4,
+   "cpuP90": 2.1,
+   "calls": 45,
+   "triangles": 1330982,
+   "validGpu": 23,
+   "buffer": [
+    1336,
+    689
+   ],
+   "archiveCount": 267,
+   "quality": "{\"ratio\":0.7970703385738327,\"width\":1336,\"height\":689,\"limited\":true,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":true,\"aoSamples\":32,\"aoWidth\":1336,\"aoHeight\":689,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "original",
+   "gpuP50": 72.52,
+   "gpuP90": 74.83,
+   "cpuP50": 2.1,
+   "cpuP90": 2.7,
+   "calls": 234,
+   "triangles": 5504103,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 261,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "noAO",
+   "gpuP50": 57.44,
+   "gpuP90": 60.03,
+   "cpuP50": 1.8,
+   "cpuP90": 2.7,
+   "calls": 174,
+   "triangles": 4156654,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":0,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "halfAO",
+   "gpuP50": 61.46,
+   "gpuP90": 63.1,
+   "cpuP50": 2,
+   "cpuP90": 2.7,
+   "calls": 234,
+   "triangles": 5521091,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1258,\"aoHeight\":648,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "ao16",
+   "gpuP50": 68.25,
+   "gpuP90": 70.53,
+   "cpuP50": 2,
+   "cpuP90": 2.7,
+   "calls": 234,
+   "triangles": 5520903,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":16,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "noDoF",
+   "gpuP50": 62.52,
+   "gpuP90": 64.62,
+   "cpuP50": 1.9,
+   "cpuP90": 2.5,
+   "calls": 176,
+   "triangles": 4156656,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":0}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "noShadow",
+   "gpuP50": 61.41,
+   "gpuP90": 71.12,
+   "cpuP50": 2,
+   "cpuP90": 2.8,
+   "calls": 230,
+   "triangles": 5456983,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":0,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "shadow1024",
+   "gpuP50": 70.19,
+   "gpuP90": 71.69,
+   "cpuP50": 1.9,
+   "cpuP90": 2.6,
+   "calls": 234,
+   "triangles": 5520903,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":1024,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "trans50",
+   "gpuP50": 53.26,
+   "gpuP90": 54.61,
+   "cpuP50": 2,
+   "cpuP90": 2.8,
+   "calls": 234,
+   "triangles": 5521091,
+   "validGpu": 39,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":0.5,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "dpr1",
+   "gpuP50": 36.64,
+   "gpuP90": 46.86,
+   "cpuP50": 1.9,
+   "cpuP90": 2.3,
+   "calls": 234,
+   "triangles": 5520903,
+   "validGpu": 40,
+   "buffer": [
+    1677,
+    865
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.000198791904256,\"width\":1677,\"height\":865,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1677,\"aoHeight\":865,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "scale75",
+   "gpuP50": 43.78,
+   "gpuP90": 55.17,
+   "cpuP50": 1.8,
+   "cpuP90": 2.3,
+   "calls": 234,
+   "triangles": 5520903,
+   "validGpu": 40,
+   "buffer": [
+    1887,
+    973
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":1.1252236408922882,\"width\":1887,\"height\":973,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1887,\"aoHeight\":973,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "perfPreset",
+   "gpuP50": 12.39,
+   "gpuP90": 22.75,
+   "cpuP50": 1.6,
+   "cpuP90": 2.6,
+   "calls": 116,
+   "triangles": 2792407,
+   "validGpu": 40,
+   "buffer": [
+    1341,
+    692
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":0.8001590335234049,\"width\":1341,\"height\":692,\"limited\":false,\"antialias\":\"off\",\"transmission\":0.5,\"anisotropy\":4,\"superPerformance\":false,\"aoSamples\":0,\"aoWidth\":670,\"aoHeight\":346,\"shadows\":1024,\"depthOfField\":0}"
+  },
+  {
+   "scenario": "navigate",
+   "variant": "super",
+   "gpuP50": 19.14,
+   "gpuP90": 19.79,
+   "cpuP50": 2.2,
+   "cpuP90": 2.9,
+   "calls": 113,
+   "triangles": 1656054,
+   "validGpu": 22,
+   "buffer": [
+    1336,
+    689
+   ],
+   "archiveCount": 262,
+   "quality": "{\"ratio\":0.7970703385738327,\"width\":1336,\"height\":689,\"limited\":true,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":true,\"aoSamples\":32,\"aoWidth\":1336,\"aoHeight\":689,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "original",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.5,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "noAO",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.6,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":0,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "halfAO",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.5,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1258,\"aoHeight\":648,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "ao16",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.4,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":16,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "noDoF",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.5,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":0}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "noShadow",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.4,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":0,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "shadow1024",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.5,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":1024,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "trans50",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.4,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    2516,
+    1297
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.5002981878563841,\"width\":2516,\"height\":1297,\"limited\":false,\"antialias\":\"off\",\"transmission\":0.5,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":2516,\"aoHeight\":1297,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "dpr1",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.4,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    1677,
+    865
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.000198791904256,\"width\":1677,\"height\":865,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1677,\"aoHeight\":865,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "scale75",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.4,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    1887,
+    973
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":1.1252236408922882,\"width\":1887,\"height\":973,\"limited\":false,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":false,\"aoSamples\":32,\"aoWidth\":1887,\"aoHeight\":973,\"shadows\":2048,\"depthOfField\":100}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "perfPreset",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.4,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    1341,
+    692
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":0.8001590335234049,\"width\":1341,\"height\":692,\"limited\":false,\"antialias\":\"off\",\"transmission\":0.5,\"anisotropy\":4,\"superPerformance\":false,\"aoSamples\":0,\"aoWidth\":670,\"aoHeight\":346,\"shadows\":1024,\"depthOfField\":0}"
+  },
+  {
+   "scenario": "detail",
+   "variant": "super",
+   "gpuP50": 0,
+   "gpuP90": 0,
+   "cpuP50": 0.3,
+   "cpuP90": 0.4,
+   "calls": 0,
+   "triangles": 0,
+   "validGpu": 40,
+   "buffer": [
+    1336,
+    689
+   ],
+   "archiveCount": 138,
+   "quality": "{\"ratio\":0.7970703385738327,\"width\":1336,\"height\":689,\"limited\":true,\"antialias\":\"off\",\"transmission\":1,\"anisotropy\":16,\"superPerformance\":true,\"aoSamples\":32,\"aoWidth\":1336,\"aoHeight\":689,\"shadows\":2048,\"depthOfField\":100}"
+  }
+ ],
+ "errors": []
+}
